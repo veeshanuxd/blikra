@@ -1,0 +1,61 @@
+{
+  "promptVersion": "1.0.0",
+  "cases": [
+    {
+      "file": "01-knight-on-wall.jpg",
+      "subject": "Wooden knight toy hanging on a white wall. Panasonic DMC-TZ4.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    },
+    {
+      "file": "02-buddha-and-bottle.jpg",
+      "subject": "Buddha statue beside a painted bottle, indoors, low light.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    },
+    {
+      "file": "03-brick-underpass.jpg",
+      "subject": "Dark brick underpass framing a bright street.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    },
+    {
+      "file": "04-vizsla-in-grass.jpg",
+      "subject": "Vizsla lying in grass. Canon 550D, 200mm, ISO 6400.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    },
+    {
+      "file": "05-couple-on-path.jpg",
+      "subject": "A couple walking a path. Lake and mountain travel, Austria. Ricoh GR IIIx.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    },
+    {
+      "file": "06-jetty-red-flag.jpg",
+      "subject": "A couple on a jetty with a red flag in the foreground. Austria. Ricoh GR IIIx.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    },
+    {
+      "file": "07-couple-on-jetty.jpg",
+      "subject": "A couple on a jetty. Austria. Ricoh GR IIIx.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    },
+    {
+      "file": "08-log-pile.jpg",
+      "subject": "A log pile. Lake and mountain travel, Austria. Ricoh GR IIIx.",
+      "intent": "Capturing moments: observing people, objects, situations, light and framing",
+      "founder_score": null,
+      "notes": ""
+    }
+  ]
+}

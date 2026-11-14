@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+scratch/
+*.zip
+.env
+.env.*
+.dev.vars
+!.dev.vars.example
+calibration/results/*
+!calibration/results/.gitkeep
+calibration/results/runs/
+.DS_Store
+*.log

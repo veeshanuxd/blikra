@@ -1,0 +1,63 @@
+import type { Critique, ExifFacts, ExperienceLevel } from "../critique/types";
+
+export interface StoredCritique {
+  id: string;
+  createdAt: string;
+  localDate: string;
+  imageDataUrl: string | null;
+  exif: ExifFacts;
+  capturedAt: string | null;
+  experienceLevel: ExperienceLevel;
+  intent: string | null;
+  result: Critique;
+}
+
+const DB_NAME = "blikra";
+const STORE = "critiques";
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        db.createObjectStore(STORE, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function loadHistory(): Promise<StoredCritique[]> {
+  if (typeof indexedDB === "undefined") return [];
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
+    request.onsuccess = () => {
+      const rows = (request.result as StoredCritique[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      resolve(rows);
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function saveCritique(record: StoredCritique): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const request = db.transaction(STORE, "readwrite").objectStore(STORE).put(record);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function deleteCritique(id: string): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const request = db.transaction(STORE, "readwrite").objectStore(STORE).delete(id);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
