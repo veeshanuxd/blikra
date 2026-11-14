@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { scoreSpread } from "./consistency";
 import { parseModelOutput, toCritique } from "./parse";
-import { buildUserPrompt } from "./rubric";
+import { buildSystemPrompt, buildUserPrompt } from "./rubric";
 import { computeOverallScore } from "./score";
-import { runCritique, CritiqueRequestError } from "./engine";
+import { runCritique, CritiqueRequestError, DEFAULT_MODEL } from "./engine";
+import { stripCoordinateText } from "./sanitize";
+import { findContradictions, hedgingMessage } from "./consistency";
 import { emptyExif, type CritiqueRequest } from "./types";
 
 function validModel(overrides: Record<string, unknown> = {}) {
@@ -22,6 +24,12 @@ function validModel(overrides: Record<string, unknown> = {}) {
     compositionScore: 50,
     lightingScore: 60,
     exposureScore: 70,
+    categoryEvidence: {
+      framing: "The toy sits in a wide field of empty wall.",
+      composition: "Nothing else in the picture competes with the toy.",
+      lighting: "The light hits the toy straight on and stays flat.",
+      exposure: "The wall is bright and the toy is still readable.",
+    },
     overallScore: 99,
     opening: "The toy is the only dark shape on a bright wall.",
     intentReflection: "You wanted a moment of looking, and the toy is the thing being looked at.",
@@ -88,15 +96,22 @@ test("place notes that leak coordinates are dropped", () => {
   const critique = toCritique(parseModelOutput(JSON.stringify(validModel({
     scene: { setting: "outdoor", light: "low sun", timeOfDay: "late afternoon", placeNote: "Near 48.2082, 16.3738 the sun is low." },
   }))));
-  assert.equal(critique.scene.placeNote, null);
+  assert.equal(critique.scene.placeNote, "Near, the sun is low.");
+  assert.doesNotMatch(critique.scene.placeNote ?? "", /48\.2082|16\.3738/);
 });
 
-test("the prompt names missing camera data and the photographer's intent", () => {
+test("the prompt includes an exact JSON shape and refuses a default of 50", () => {
   const prompt = buildUserPrompt(request());
+  const system = buildSystemPrompt("beginner");
   assert.match(prompt, /Camera data: missing/);
   assert.match(prompt, /Capturing moments/);
   assert.match(prompt, /Location: not shared/);
   assert.doesNotMatch(prompt, /f\/2\.8/);
+  assert.match(system, /Use exactly this JSON shape/);
+  assert.match(system, /"reshootSteps": \[\{ "title":/);
+  assert.match(system, /Still life/);
+  assert.match(system, /50 is not a default/);
+  assert.match(system, /hindquarter/);
 });
 
 test("the engine computes the score from a recorded response", async () => {
@@ -105,7 +120,8 @@ test("the engine computes the score from a recorded response", async () => {
   }));
   const critique = await runCritique(request(), { apiKey: "test-key", fetchImpl, maxAttempts: 1 });
   assert.equal(critique.overallScore, 55);
-  assert.equal(critique.promptVersion, "1.0.0");
+  assert.equal(critique.promptVersion, "1.1.0");
+  assert.equal(critique.model, "gemini-3.6-flash");
 });
 
 test("invalid model output fails after retry instead of inventing a critique", async () => {
@@ -123,6 +139,37 @@ test("invalid model output fails after retry instead of inventing a critique", a
   assert.equal(calls, 2);
 });
 
+test("coordinate stripping removes every match and does not return the original", () => {
+  const original = "Near 48.2082, 16.3738 the sun is low.";
+  const cleaned = stripCoordinateText(original);
+  assert.notEqual(cleaned, original);
+  assert.equal(cleaned?.includes("48.2082"), false);
+  assert.equal(cleaned?.includes("16.3738"), false);
+  assert.equal(stripCoordinateText("48.2101, 16.3700"), null);
+});
+
+test("three scores parked on 50 are treated as hedging", () => {
+  assert.ok(hedgingMessage({ framing: 50, composition: 50, lighting: 50, exposure: 70 }));
+  assert.equal(hedgingMessage({ framing: 50, composition: 72, lighting: 40, exposure: 80 }), null);
+});
+
+test("opposing reshoot instructions are flagged", () => {
+  const critique = toCritique(parseModelOutput(JSON.stringify(validModel({
+    topFix: "Step closer so the figure fills the picture.",
+    reshootSteps: [
+      { title: "Where", detail: "Step back so the whole wall is in the picture." },
+      { title: "When", detail: "Wait until the shadow softens." },
+      { title: "Light", detail: "Keep the wall brighter than the toy." },
+      { title: "Frame", detail: "Leave a little wall around the figure." },
+    ],
+  }))));
+  assert.match(findContradictions(critique) || "", /distance/);
+});
+
 test("score spread reports how far repeated runs drift", () => {
   assert.deepEqual(scoreSpread([60, 64, 62]), { min: 60, max: 64, mean: 62, spread: 4 });
+});
+
+test("the default model is one new accounts can call", () => {
+  assert.equal(DEFAULT_MODEL, "gemini-3.6-flash");
 });

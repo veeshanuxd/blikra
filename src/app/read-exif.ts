@@ -7,18 +7,23 @@ export interface PhotoFacts {
   capturedAt: string | null;
 }
 
-function textOf(tag: { description?: string } | undefined): string | null {
-  const value = tag?.description?.trim();
+export function tagText(description: unknown): string | null {
+  if (description == null) return null;
+  const value = String(description).trim();
   return value ? value : null;
 }
 
-function formatAperture(tag: { description?: string } | undefined): string | null {
+function textOf(tag: { description?: unknown } | undefined): string | null {
+  return tagText(tag?.description);
+}
+
+function formatAperture(tag: { description?: unknown } | undefined): string | null {
   const raw = textOf(tag);
   if (!raw) return null;
   return raw.toLowerCase().startsWith("f") ? raw : `f/${raw}`;
 }
 
-function formatShutter(tag: { description?: string } | undefined): string | null {
+function formatShutter(tag: { description?: unknown } | undefined): string | null {
   const raw = textOf(tag);
   if (!raw) return null;
   if (raw.includes("/")) return raw.endsWith("s") ? raw : `${raw}s`;
@@ -28,7 +33,7 @@ function formatShutter(tag: { description?: string } | undefined): string | null
   return `${raw}s`;
 }
 
-function formatFocal(tag: { description?: string } | undefined): string | null {
+function formatFocal(tag: { description?: unknown } | undefined): string | null {
   const raw = textOf(tag);
   if (!raw) return null;
   const value = parseFloat(raw);

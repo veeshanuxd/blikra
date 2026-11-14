@@ -15,7 +15,8 @@ import {
   OverallScore, 
   DrillCard, 
   SettingsToggle, 
-  CritiqueCard, 
+  CritiqueCard,
+  CritiqueLead, 
   OverlayButton,
   ThemeToggle,
   ExportCard,
@@ -1005,6 +1006,11 @@ function MainApp() {
             </div>
             
             <div className="px-5 mt-4 space-y-5 relative z-10">
+              <CritiqueLead
+                opening={analysisResult!.opening}
+                intentReflection={analysisResult!.intentReflection}
+                scene={analysisResult!.scene}
+              />
               {/* Score Bar Chart */}
               <div className="flex justify-center p-3 bg-muted/10 border border-white/5">
                 <CritiqueBarChart 
@@ -1107,6 +1113,11 @@ function MainApp() {
             </div>
             
             <div className="px-5 mt-4 space-y-5 relative z-10">
+              <CritiqueLead
+                opening={analysisResult!.opening}
+                intentReflection={analysisResult!.intentReflection}
+                scene={analysisResult!.scene}
+              />
               {/* Score Bar Chart */}
               <div className="flex justify-center p-3 bg-muted/10 border border-white/5">
                 <CritiqueBarChart 
@@ -1272,11 +1283,11 @@ function MainApp() {
               
               <TabsContent value="reshoot" className="space-y-3 mt-4">
                 {analysisResult ? (
-                  analysisResult.reshoot.map((item, index) => (
+                  analysisResult.reshootSteps.map((step, index) => (
                     <CritiqueCard
                       key={index}
-                      title={item.title}
-                      content={item.content}
+                      title={`${index + 1}. ${step.title}`}
+                      content={step.detail}
                       icon={<Target className="h-5 w-5 text-primary" />}
                     />
                   ))
@@ -1394,8 +1405,8 @@ function MainApp() {
                 )}
                 {activeDetailTab === 'reshoot' && (
                   analysisResult ? (
-                    analysisResult.reshoot.map((item, index) => (
-                      <CritiqueCard key={index} title={item.title} content={item.content} icon={<Target className="h-5 w-5 text-primary" />} />
+                    analysisResult.reshootSteps.map((step, index) => (
+                      <CritiqueCard key={index} title={`${index + 1}. ${step.title}`} content={step.detail} icon={<Target className="h-5 w-5 text-primary" />} />
                     ))
                   ) : (
                     <>

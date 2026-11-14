@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge } from '../ui/badge';
-import { User, MapPin, Mountain, Building, Utensils, Bird, Users } from 'lucide-react';
+import { User, MapPin, Mountain, Building, Utensils, Bird, Users, Dog, Lamp } from 'lucide-react';
 
 interface GenreBadgeProps {
   genre: string;
@@ -22,6 +22,8 @@ export function GenreBadge({
     Architecture: { icon: <Building className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' },
     Food: { icon: <Utensils className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' },
     Wildlife: { icon: <Bird className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' },
+    Pet: { icon: <Dog className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' },
+    "Still life": { icon: <Lamp className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' },
     People: { icon: <Users className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' },
     Nature: { icon: <Mountain className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' },
     Other: { icon: <User className="h-3.5 w-3.5 mr-1" />, color: 'bg-muted/10 text-foreground border-white/5 rounded-none' }

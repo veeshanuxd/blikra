@@ -1,4 +1,4 @@
-export const PROMPT_VERSION = "1.0.0";
+export const PROMPT_VERSION = "1.1.0";
 
 export const EXPERIENCE_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
@@ -10,6 +10,8 @@ export const GENRES = [
   "Architecture",
   "Food",
   "Wildlife",
+  "Pet",
+  "Still life",
   "People",
   "Nature",
   "Other",
@@ -97,6 +99,13 @@ export interface CategoryScores {
   exposure: number;
 }
 
+export interface CategoryEvidence {
+  framing: string;
+  composition: string;
+  lighting: string;
+  exposure: string;
+}
+
 export interface GenreMetric {
   label: string;
   score: number;
@@ -108,7 +117,9 @@ export interface Critique {
   detectedGenre: Genre;
   genreConfidence: number;
   scores: CategoryScores;
+  categoryEvidence: CategoryEvidence;
   overallScore: number;
+  model: string;
   opening: string;
   intentReflection: string | null;
   works: FeedbackPoint[];

@@ -12,6 +12,7 @@ import {
 
 interface Env {
   GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
 }
 
 const MAX_IMAGE_CHARS = 6_000_000;
@@ -117,8 +118,11 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
   const apiKey = userKey || context.env.GEMINI_API_KEY || "";
 
   try {
-    const critique = await runCritique(critiqueInput, { apiKey });
-    return json({ critique });
+    const critique = await runCritique(critiqueInput, {
+      apiKey,
+      model: context.env.GEMINI_MODEL,
+    });
+    return json({ critique, model: critique.model });
   } catch (error) {
     if (error instanceof CritiqueRequestError) {
       return json({ error: error.message, code: error.code }, error.status);

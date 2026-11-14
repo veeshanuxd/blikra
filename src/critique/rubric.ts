@@ -2,41 +2,74 @@ import type { CritiqueRequest, ExperienceLevel, ExifFacts } from "./types";
 import { PROMPT_VERSION, exifHasAny } from "./types";
 
 const BANDS = `
-Score each category from 0 to 100 using these anchors. A 90 is uncommon. Do not drift scores because you like the photographer. Experience level never changes a score.
+Score each category from 0 to 100 only after you have written categoryEvidence. The evidence is one sentence about what is visible. Then pick the integer the evidence matches. Do not start from 50 and nudge. 50 is not a default, a shrug, or a safe middle. It is only the description under 50. If the evidence says the picture is clearly working, score 70 or higher. If it is clearly failing, score 40 or lower. A strong picture of its kind belongs in the 80s. A rare one belongs in the 90s. Use the whole range honestly. The four categories are different questions, so they should not all land on the same number.
 
 Framing — what the edges include and cut.
-- 30: The frame fights the subject. Something important is cut by accident, or the subject is lost in unused space. The edges feel like the camera was pointed, not chosen.
-- 50: The subject is in the picture and recognizable, but the crop is a default. Too much empty margin, or a tightness that doesn't commit.
-- 70: The edges are deliberate. The subject has a clear relationship to the frame. One distraction or a slightly loose crop remains.
-- 90: Every edge is working. What was left out makes the subject stronger. Nothing at the border is accidental.
+- 20: The frame wrecks the subject. A head, a body, or the thing we came to see is cut off for no reason, or the subject is a speck in empty space.
+- 40: The subject is recognizable, but the edges feel accidental. Too much dead margin, or a crop that slices something that matters.
+- 55: A usable crop. The subject fits, and one edge is still lazy or slightly tight.
+- 70: The edges are a choice. What is included and left out supports the subject. A small distraction remains.
+- 85: The crop feels inevitable. Every border is doing work.
+- 95: Nothing at the edge could move without making the picture worse.
 
 Composition — how the pieces are arranged and where the eye goes.
-- 30: No structure. Elements compete, or the subject sits in the middle with no relationship to anything else and no reason for that placement.
-- 50: You can tell what the subject is, but the pieces don't talk to each other. It reads as "a thing in a place."
-- 70: There is a path for the eye. Placement and depth support the subject. One relationship is still muddy.
-- 90: The arrangement is the picture. Moving a major element would make it worse.
+- 20: No path for the eye. Elements fight, or the subject is dumped in the middle with no relationship to anything else.
+- 40: You can name the subject, and the rest of the picture does not help it.
+- 55: There is a rough arrangement. One relationship is muddy or a secondary shape is too loud.
+- 70: Placement, depth, or a path for the eye supports the subject. One piece is still slightly off.
+- 85: The arrangement is the picture. The eye lands where it should.
+- 95: Moving any major piece would weaken it.
 
-Lighting — how light shapes what matters. Flat light is not a failure when it serves the picture. Golden hour is not required.
-- 30: Light hides the subject. Form is lost in mush, or blown patches erase what we came to see, and that is not a choice.
-- 50: The subject is visible. Light neither helps nor badly hurts. Shape, separation, or texture is weak.
-- 70: Light describes the subject. Direction is visible and important tones separate. One small problem remains.
-- 90: Light is why the picture feels like something. It is specific to this frame, not a generic "nice light."
+Lighting — how light shapes what matters. Flat light is not a failure when it serves the picture. A particular hour is not required.
+- 20: Light hides the subject. Form is lost, or blown patches erase what we came to see, and that is not a choice.
+- 40: The subject is visible. Light adds no shape, no separation, and no texture.
+- 55: Light is ordinary and readable. Direction is faint. One small problem, such as a hard shadow on a face, remains.
+- 70: Light describes the subject. Direction is visible and important tones separate from what is behind them.
+- 85: Light is specific to this frame. It reveals texture or separates planes on purpose.
+- 95: The light is the reason the picture feels like something, and it is not generic "nice light."
 
-Exposure — whether the important tones are still there. Intentional darkness is not a miss. Accidental loss of the subject is.
-- 30: The exposure misses the subject. Detail that mattered is gone, or the subject is a silhouette by accident.
-- 50: The subject is readable, but the tones feel unconsidered: dull, thin, or a bit cramped.
-- 70: The subject sits where it should. Small hot spots or crushed corners don't wreck the picture.
-- 90: The range of tones supports the idea, including chosen darkness or brightness. Nothing important is sacrificed by accident.
+Exposure — whether the important tones are still there. Chosen darkness is not a miss. Losing the subject by accident is.
+- 20: The exposure misses the subject. Detail that mattered is gone, or the subject is a silhouette by accident.
+- 40: The subject is barely readable. Tones are cramped, thin, or muddy.
+- 55: The subject is readable and a little unconsidered. Highlights or shadows are slightly off.
+- 70: Important tones sit where they should. Small hot spots do not wreck the picture.
+- 85: The range of tones supports the idea, including chosen dark or bright.
+- 95: Nothing important is sacrificed, and the brightness is precise for this picture.
 `.trim();
 
 const LEVELS: Record<ExperienceLevel, string> = {
   beginner:
-    "The photographer is new. Use the simplest words. If you need a term like exposure, leading lines, or depth of field, say what it means in the same breath, and also list it in glossary. Teach them how to see: what the subject is, what the edges do, where the light is coming from. Stay honest. Do not soften a low score with praise.",
+    "The photographer is new. Use ordinary words. Do not say 'frame within a frame', 'focal point', 'hindquarter', 'bokeh', 'leading lines', 'depth of field', or 'negative space' unless the same sentence says what that means in plain words. Prefer: a border the scene itself makes, the place the eye lands, the back leg, a soft background, lines that lead the eye, how much of the picture is sharp, empty space. Teach them how to see. Stay honest. Do not soften a low score with praise. Every technical word you do use also goes in glossary.",
   intermediate:
     "The photographer knows the basics. Skip textbook definitions in the sentences, but still add a one-line glossary entry for any technical term you use. Talk about relationships, the quality of light, and timing.",
   advanced:
-    "The photographer is experienced. Be direct and specific. Do not explain what the rule of thirds is. You may say a usual rule is the wrong tool for this picture. Still add glossary entries for any term you use, so a later reader can open them. Do not lecture. The scores stay on the same scale as a beginner's picture.",
+    "The photographer is experienced. Be direct and specific. Do not explain what the rule of thirds is. You may say a usual rule is the wrong tool for this picture. Still add glossary entries for any term you use. Do not lecture. The scores stay on the same scale as a beginner's picture.",
 };
+
+const SHAPE = `Use exactly this JSON shape. Every key is required. Types are shown as placeholders.
+{
+  "detectedGenre": "Portrait | Street | Landscape | Architecture | Food | Wildlife | Pet | Still life | People | Nature | Other",
+  "genreConfidence": "integer 0-100 (a percentage, not a 0-1 fraction)",
+  "framingScore": "integer 0-100",
+  "compositionScore": "integer 0-100",
+  "lightingScore": "integer 0-100",
+  "exposureScore": "integer 0-100",
+  "categoryEvidence": { "framing": "one sentence of what is visible", "composition": "one sentence", "lighting": "one sentence", "exposure": "one sentence" },
+  "opening": "string, one or two sentences naming something visible that is working",
+  "intentReflection": "string or null. If they stated an intent: you wanted X; here is what helps and what gets in the way",
+  "works": [{ "title": "2-6 word label", "observation": "string", "why": "string", "howToImprove": "string", "region": { "x": 0.1, "y": 0.2, "width": 0.3, "height": 0.4 } }],
+  "improve": [{ "title": "...", "observation": "...", "why": "...", "howToImprove": "...", "region": null }],
+  "reshoot": [{ "title": "...", "observation": "...", "why": "...", "howToImprove": "...", "region": null }],
+  "reshootSteps": [{ "title": "short label", "detail": "one plain sentence" }],
+  "topFix": "string, one sentence",
+  "genreAdvice": "string",
+  "genreMetrics": [{ "label": "short label", "score": "integer 0-100", "advice": "short string" }],
+  "horizonTiltDeg": "number or null",
+  "cropSuggestion": "{ x, y, width, height } in 0-1 or null",
+  "scene": { "setting": "indoor | outdoor | unclear", "light": "short string", "timeOfDay": "string or null", "placeNote": "string or null" },
+  "glossary": [{ "term": "string", "plain": "string" }]
+}
+works, improve and reshoot each hold 1 to 4 items, and every item is an object with all five keys. reshootSteps holds 3 to 5 objects with title and detail, never bare strings. genreMetrics holds 2 to 4 items. glossary holds at most 12 items. Scores are integers from 0 to 100, including genreConfidence and every genreMetrics score.`;
 
 function exifBlock(exif: ExifFacts): string {
   if (!exifHasAny(exif)) {
@@ -73,8 +106,10 @@ export function buildSystemPrompt(level: ExperienceLevel): string {
     "glossary lists every technical term you used, each with a one-line plain explanation a new photographer could use. If you used no jargon, return an empty array.",
     "horizonTiltDeg is degrees, clockwise positive, only when a horizon or a clearly level edge is visible and you can estimate it. If you cannot see one, null. Do not guess 0.",
     "cropSuggestion is the region to keep, or null if a crop would not materially help.",
-    "Return only a JSON object with the keys: detectedGenre, genreConfidence, framingScore, compositionScore, lightingScore, exposureScore, opening, intentReflection, works, improve, reshoot, reshootSteps, topFix, genreAdvice, genreMetrics, horizonTiltDeg, cropSuggestion, scene, glossary.",
-    "detectedGenre is one of: Portrait, Street, Landscape, Architecture, Food, Wildlife, People, Nature, Other. Lower genreConfidence when the picture could be two things.",
+    "Before you finish, read opening, intentReflection, works, improve, reshoot, reshootSteps, and topFix as one note. They must agree. Do not praise a choice and then tell them to undo it. Do not say get lower in one step and shoot from above in another. Do not say step closer and step back about the same subject. topFix must be the same change as the reshoot steps.",
+    "Genre, pick the one a second look would still agree with. A domestic animal, including a dog, is Pet, not Portrait and not Other. A wild animal is Wildlife. An object studied for its shape or light, including a toy, a statue, or a bottle, is Still life, not Other. Other is only when none of the named genres fit. Lower genreConfidence when two genres are honestly possible.",
+    "detectedGenre is one of: Portrait, Street, Landscape, Architecture, Food, Wildlife, Pet, Still life, People, Nature, Other.",
+    SHAPE,
   ].join("\n\n");
 }
 

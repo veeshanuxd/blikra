@@ -3,6 +3,9 @@ import type { GlossaryEntry } from "../../../critique/types";
 
 const BUILTIN: GlossaryEntry[] = [
   { term: "exposure", plain: "How bright or dark the picture is, and whether the important parts still have detail." },
+  { term: "frame within a frame", plain: "A border the scene itself makes, like a doorway or an arch around the subject." },
+  { term: "focal point", plain: "The place your eye lands first." },
+  { term: "hindquarter", plain: "The back leg and hip of an animal." },
   { term: "aperture", plain: "How wide the lens opening is. Wider makes the background softer. Smaller keeps more of the scene sharp." },
   { term: "shutter", plain: "How long light is let in. A short time freezes motion. A long time can blur it." },
   { term: "ISO", plain: "How sensitive the camera is to light. Higher brightens a dim scene and can add grain." },

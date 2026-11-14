@@ -31,7 +31,7 @@ An optional key can also be saved in the app under Settings → Advanced. The ma
 1. Create a Pages project.
 2. Build command: `npm run build`
 3. Output directory: `dist`
-4. In the project settings, add the secret `GEMINI_API_KEY`.
+4. In the project settings, add the secret `GEMINI_API_KEY`. Optional: `GEMINI_MODEL` (defaults to `gemini-3.6-flash`).
 5. Pages will pick up `functions/api/critique.ts` as `POST /api/critique`.
 
 Or from this machine, after `npx wrangler login`:
@@ -46,8 +46,11 @@ The founder’s photographs live in `calibration/photos/`. `calibration/expected
 
 The harness calls `runCritique` from `src/critique/engine.ts`, the same module the Pages Function uses. It does not score anything unless `GEMINI_API_KEY` is set.
 
+The default model is `gemini-3.6-flash`. Override it with `GEMINI_MODEL` in the environment or in `.dev.vars` when you use Wrangler. The critique response and the calibration report both name the model that actually ran.
+
 ```bash
 GEMINI_API_KEY=... npm run calibrate
+GEMINI_API_KEY=... GEMINI_MODEL=gemini-3.6-flash npm run calibrate -- --runs 3 --level beginner
 ```
 
 Repeat each photo to see whether the scores stay put, and override tone or intent for that run:

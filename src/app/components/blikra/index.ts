@@ -7,6 +7,7 @@ export { OverallScore } from './OverallScore';
 export { DrillCard } from './DrillCard';
 export { SettingsToggle } from './SettingsToggle';
 export { CritiqueCard } from './CritiqueCard';
+export { CritiqueLead } from './CritiqueLead';
 export { OverlayButton } from './OverlayButton';
 export { ThemeToggle } from './ThemeToggle';
 export { ExportCard } from './ExportCard';

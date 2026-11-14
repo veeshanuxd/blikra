@@ -50,6 +50,12 @@ export const modelCritiqueSchema = z.object({
   compositionScore: scoreSchema,
   lightingScore: scoreSchema,
   exposureScore: scoreSchema,
+  categoryEvidence: z.object({
+    framing: z.string().trim().min(8).max(320),
+    composition: z.string().trim().min(8).max(320),
+    lighting: z.string().trim().min(8).max(320),
+    exposure: z.string().trim().min(8).max(320),
+  }),
   opening: z.string().trim().min(8).max(320),
   intentReflection: z.string().trim().min(8).max(500).nullable(),
   works: z.array(pointSchema).min(1).max(4),

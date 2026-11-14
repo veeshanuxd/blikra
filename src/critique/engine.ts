@@ -1,5 +1,6 @@
 import { parseModelOutput, toCritique, CritiqueOutputError } from "./parse";
 import { buildSystemPrompt, buildUserPrompt } from "./rubric";
+import { findContradictions, hedgingMessage } from "./consistency";
 import type { Critique, CritiqueRequest } from "./types";
 
 export class CritiqueRequestError extends Error {
@@ -21,7 +22,13 @@ export interface EngineOptions {
   maxAttempts?: number;
 }
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+export const DEFAULT_MODEL = "gemini-3.6-flash";
+export const REQUEST_TIMEOUT_MS = 120_000;
+
+export function resolveModel(explicit?: string): string {
+  const fromEnv = typeof process !== "undefined" ? process.env.GEMINI_MODEL : undefined;
+  return explicit?.trim() || fromEnv?.trim() || DEFAULT_MODEL;
+}
 
 function friendlyUpstream(status: number): string {
   if (status === 400) return "The critique service couldn't read this photograph. Try another image.";
@@ -41,30 +48,40 @@ async function generate(
     ? `${buildUserPrompt(input)}\n\nYour previous reply was rejected: ${repairNote}\nReturn only a corrected JSON object.`
     : buildUserPrompt(input);
 
-  const response = await fetchImpl(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildSystemPrompt(input.experienceLevel) }] },
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: userText },
-              { inlineData: { mimeType: input.mimeType, data: input.imageBase64 } },
-            ],
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: buildSystemPrompt(input.experienceLevel) }] },
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: userText },
+                { inlineData: { mimeType: input.mimeType, data: input.imageBase64 } },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 8192,
+            responseMimeType: "application/json",
           },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 4096,
-          responseMimeType: "application/json",
-        },
-      }),
-    },
-  );
+        }),
+      },
+    );
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    if (name === "AbortError" || name === "TimeoutError") {
+      throw new CritiqueRequestError(504, "upstream", "This look is taking too long. Try again in a moment.");
+    }
+    throw new CritiqueRequestError(502, "upstream", "The critique service didn't answer. Check the connection and try again.");
+  }
 
   if (!response.ok) {
     throw new CritiqueRequestError(502, "upstream", friendlyUpstream(response.status));
@@ -97,7 +114,7 @@ export async function runCritique(input: CritiqueRequest, options: EngineOptions
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const maxAttempts = options.maxAttempts ?? 2;
-  const model = options.model ?? DEFAULT_MODEL;
+  const model = resolveModel(options.model);
   let repairNote = "";
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -105,17 +122,22 @@ export async function runCritique(input: CritiqueRequest, options: EngineOptions
     try {
       text = await generate(fetchImpl, options.apiKey.trim(), input, repairNote, model);
     } catch (error) {
-      if (attempt === maxAttempts || error instanceof CritiqueRequestError) {
-        if (error instanceof CritiqueRequestError && error.code === "upstream" && attempt < maxAttempts) {
-          continue;
-        }
-        throw error;
+      if (error instanceof CritiqueRequestError && error.code === "upstream" && attempt < maxAttempts) {
+        repairNote = error.message;
+        continue;
       }
       throw error;
     }
 
     try {
-      return toCritique(parseModelOutput(text));
+      const critique = toCritique(parseModelOutput(text), model);
+      const problems = [hedgingMessage(critique.scores), findContradictions(critique)].filter(Boolean);
+      if (problems.length > 0) {
+        repairNote = problems.join(" ");
+        if (attempt === maxAttempts) return critique;
+        continue;
+      }
+      return critique;
     } catch (error) {
       repairNote = error instanceof CritiqueOutputError ? error.message : "The JSON did not match the rubric.";
     }

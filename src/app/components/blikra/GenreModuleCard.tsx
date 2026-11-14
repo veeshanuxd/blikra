@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card } from '../ui/card';
 import { Badge } from '../ui/badge';
-import { User, MapPin, Mountain, Building, Utensils, Bird, Users } from 'lucide-react';
+import { User, MapPin, Mountain, Building, Utensils, Bird, Users, Dog, Lamp } from 'lucide-react';
 
 interface GenreMetric {
   label: string;
@@ -29,6 +29,8 @@ export function GenreModuleCard({
     Architecture: { icon: <Building className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' },
     Food: { icon: <Utensils className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' },
     Wildlife: { icon: <Bird className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' },
+    Pet: { icon: <Dog className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' },
+    "Still life": { icon: <Lamp className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' },
     People: { icon: <Users className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' },
     Nature: { icon: <Mountain className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' },
     Other: { icon: <User className="h-5 w-5 text-foreground" />, color: 'bg-muted/10 border border-white/5 shadow-none rounded-none' }

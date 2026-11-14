@@ -1,10 +1,11 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runCritique } from "../src/critique/engine";
+import { runCritique, resolveModel } from "../src/critique/engine";
 import { PROMPT_VERSION, emptyExif, isExperienceLevel, type Critique, type CritiqueRequest, type ExperienceLevel, type ExifFacts } from "../src/critique/types";
 import { scoreSpread } from "../src/critique/consistency";
 import { readPhotoFactsFromBuffer } from "../src/app/read-exif";
+import { prepareImageBuffer } from "../src/image/prepare-node";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_LEVEL: ExperienceLevel = "advanced";
@@ -85,8 +86,8 @@ function helpText(): string {
   ].join("\n");
 }
 
-function fileToBase64(bytes: Uint8Array): string {
-  return Buffer.from(bytes).toString("base64");
+async function imageForModel(bytes: Uint8Array): Promise<string> {
+  return (await prepareImageBuffer(bytes)).base64;
 }
 
 function buildRequest(input: {
@@ -124,6 +125,7 @@ function critiqueBrief(critique: Critique) {
     scores: critique.scores,
     overallScore: critique.overallScore,
     opening: critique.opening,
+    categoryEvidence: critique.categoryEvidence,
     intentReflection: critique.intentReflection,
     topFix: critique.topFix,
     scene: critique.scene,
@@ -135,6 +137,7 @@ function critiqueBrief(critique: Critique) {
 
 function markdown(report: {
   ranAt: string;
+  model: string;
   level: ExperienceLevel;
   runs: number;
   intentOverride: string | null;
@@ -155,7 +158,7 @@ function markdown(report: {
   const lines: string[] = [];
   lines.push("# Blikra calibration");
   lines.push("");
-  lines.push(`Run at ${report.ranAt}. Prompt ${PROMPT_VERSION}. Model gemini-2.5-flash.`);
+  lines.push(`Run at ${report.ranAt}. Prompt ${PROMPT_VERSION}. Model ${report.model}.`);
   lines.push(`Level ${report.level} (this changes wording, not the score bands). ${report.runs} run${report.runs === 1 ? "" : "s"} per photo.`);
   if (report.intentOverride) lines.push(`Intent override: ${report.intentOverride}`);
   if (report.dryRun) lines.push("Dry run: photographs and camera data only. No critique was requested.");
@@ -293,7 +296,7 @@ async function main() {
         try {
           const critique = await runCritique(
             buildRequest({
-              imageBase64: fileToBase64(bytes),
+              imageBase64: await imageForModel(bytes),
               exif: facts.exif,
               capturedAt: facts.capturedAt,
               intent,
@@ -316,9 +319,10 @@ async function main() {
     cases.push(record);
   }
 
+  const model = resolveModel();
   const report = {
     promptVersion: PROMPT_VERSION,
-    model: "gemini-2.5-flash",
+    model,
     ranAt,
     dryRun: options.dryRun,
     options: {
@@ -330,6 +334,7 @@ async function main() {
   };
   const summary = markdown({
     ranAt,
+    model,
     level: options.level || DEFAULT_LEVEL,
     runs: options.runs,
     intentOverride: options.intent,

@@ -1,5 +1,5 @@
 import { extractJson, modelCritiqueSchema, type ModelCritique } from "./schema";
-import { stripCoordinateText } from "./sanitize";
+import { stripCoordinateText, withoutCoordinates } from "./sanitize";
 import { computeOverallScore } from "./score";
 import { PROMPT_VERSION, type Critique, type FeedbackPoint } from "./types";
 
@@ -13,12 +13,12 @@ export class CritiqueOutputError extends Error {
 function presentPoint(point: ModelCritique["works"][number]): FeedbackPoint {
   const region = point.region ?? null;
   return {
-    title: point.title,
-    observation: point.observation,
-    why: point.why,
-    howToImprove: point.howToImprove,
+    title: withoutCoordinates(point.title, "Note"),
+    observation: withoutCoordinates(point.observation, "This note named a place, so it was left out."),
+    why: withoutCoordinates(point.why, "This note named a place, so it was left out."),
+    howToImprove: withoutCoordinates(point.howToImprove, "This note named a place, so it was left out."),
     region,
-    content: `${point.observation}\n\nWhy: ${point.why}\n\nTry: ${point.howToImprove}`,
+    content: `${withoutCoordinates(point.observation, "")}\n\nWhy: ${withoutCoordinates(point.why, "")}\n\nTry: ${withoutCoordinates(point.howToImprove, "")}`,
   };
 }
 
@@ -41,39 +41,50 @@ export function parseModelOutput(raw: string): ModelCritique {
   return parsed.data;
 }
 
-export function toCritique(model: ModelCritique): Critique {
+export function toCritique(model: ModelCritique, modelName = ""): Critique {
   const scores = {
     framing: model.framingScore,
     composition: model.compositionScore,
     lighting: model.lightingScore,
     exposure: model.exposureScore,
   };
+  const evidence = {
+    framing: withoutCoordinates(model.categoryEvidence.framing, "Left out."),
+    composition: withoutCoordinates(model.categoryEvidence.composition, "Left out."),
+    lighting: withoutCoordinates(model.categoryEvidence.lighting, "Left out."),
+    exposure: withoutCoordinates(model.categoryEvidence.exposure, "Left out."),
+  };
   return {
     promptVersion: PROMPT_VERSION,
     detectedGenre: model.detectedGenre,
     genreConfidence: model.genreConfidence,
     scores,
+    categoryEvidence: evidence,
     overallScore: computeOverallScore(scores),
-    opening: model.opening,
+    opening: withoutCoordinates(model.opening, "This note named a place, so it was left out."),
     intentReflection: model.intentReflection ? stripCoordinateText(model.intentReflection) : null,
     works: model.works.map(presentPoint),
     improve: model.improve.map(presentPoint),
     reshoot: model.reshoot.map(presentPoint),
     reshootSteps: model.reshootSteps.map((step) => ({
-      title: step.title,
-      detail: stripCoordinateText(step.detail) ?? step.detail,
+      title: withoutCoordinates(step.title, "Step"),
+      detail: withoutCoordinates(step.detail, "This step named a place, so it was left out."),
     })),
-    topFix: model.topFix,
-    genreAdvice: model.genreAdvice,
+    topFix: withoutCoordinates(model.topFix, "This note named a place, so it was left out."),
+    genreAdvice: withoutCoordinates(model.genreAdvice, "This note named a place, so it was left out."),
     genreMetrics: model.genreMetrics,
     horizonTiltDeg: model.horizonTiltDeg,
     cropSuggestion: model.cropSuggestion ?? null,
     scene: {
       setting: model.scene.setting,
-      light: model.scene.light,
-      timeOfDay: model.scene.timeOfDay,
+      light: withoutCoordinates(model.scene.light, "Light unclear"),
+      timeOfDay: model.scene.timeOfDay ? stripCoordinateText(model.scene.timeOfDay) : null,
       placeNote: stripCoordinateText(model.scene.placeNote),
     },
-    glossary: model.glossary,
+    glossary: model.glossary.map((entry) => ({
+      term: withoutCoordinates(entry.term, "term"),
+      plain: withoutCoordinates(entry.plain, "This note named a place, so it was left out."),
+    })),
+    model: modelName,
   };
 }
