@@ -8,9 +8,9 @@ export interface Beat {
   suggestions: Array<{ label: string; to: string }>;
 }
 
-const leadRegion: Region = { x: 0.02, y: 0.34, width: 0.28, height: 0.42 };
-const dogRegion: Region = { x: 0.16, y: 0.28, width: 0.66, height: 0.48 };
-const eyeRegion: Region = { x: 0.4, y: 0.34, width: 0.24, height: 0.2 };
+const leadRegion: Region = { x: 0.0, y: 0.46, width: 0.24, height: 0.34 };
+const dogRegion: Region = { x: 0.02, y: 0.24, width: 0.92, height: 0.58 };
+const eyeRegion: Region = { x: 0.38, y: 0.33, width: 0.26, height: 0.1 };
 
 export const SAMPLE_CRITIQUE: Critique = {
   promptVersion: "1.1.0",
@@ -71,17 +71,18 @@ export const SAMPLE_CRITIQUE: Critique = {
     { label: "The body in frame", score: 42, advice: "The back leg is cut." },
   ],
   horizonTiltDeg: null,
-  cropSuggestion: { x: 0.08, y: 0.22, width: 0.84, height: 0.62 },
+  cropSuggestion: { x: 0.0, y: 0.16, width: 0.96, height: 0.72 },
   scene: { setting: "outdoor", light: "Flat evening shade", timeOfDay: "Dusk", placeNote: null },
   glossary: [],
   seeing: {
     attention: [
-      { x: 0.52, y: 0.22, weight: 0.25 },
-      { x: 0.48, y: 0.38, weight: 0.9 },
-      { x: 0.5, y: 0.48, weight: 1 },
-      { x: 0.18, y: 0.62, weight: 0.45 },
+      { x: 0.46, y: 0.2, weight: 0.2 },
+      { x: 0.47, y: 0.38, weight: 0.9 },
+      { x: 0.54, y: 0.38, weight: 1 },
+      { x: 0.5, y: 0.43, weight: 0.65 },
+      { x: 0.06, y: 0.62, weight: 0.35 },
     ],
-    subject: { x: 0.08, y: 0.22, width: 0.84, height: 0.62 },
+    subject: { x: 0.02, y: 0.24, width: 0.92, height: 0.58 },
     light: { degrees: 12, note: "Flat light from the front. No bright spot in the eyes.", confidence: 0.72 },
     instruments: ["attention", "separation", "eye-line", "light", "crop"],
   },

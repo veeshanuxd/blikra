@@ -115,6 +115,8 @@ function Mark({ beat }: { beat: Beat }) {
 export function NextApp() {
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState({ left: 0, top: 0, width: 0, height: 0 });
   const [phase, setPhase] = useState<"invite" | "looking" | "talk">("invite");
   const [demo, setDemo] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -160,6 +162,34 @@ export function NextApp() {
     });
     return () => {
       cancel = true;
+    };
+  }, [photo]);
+
+  useEffect(() => {
+    if (!photo) return;
+    const image = new Image();
+    let dead = false;
+    const natural = { w: 1, h: 1 };
+    const place = () => {
+      const el = frameRef.current;
+      if (!el || dead) return;
+      const cw = el.clientWidth || window.innerWidth;
+      const ch = el.clientHeight || window.innerHeight;
+      const scale = Math.min(cw / natural.w, ch / natural.h);
+      const width = natural.w * scale;
+      const height = natural.h * scale;
+      setFrame({ left: (cw - width) / 2, top: (ch - height) / 2, width, height });
+    };
+    image.onload = () => {
+      natural.w = image.naturalWidth || 1;
+      natural.h = image.naturalHeight || 1;
+      place();
+    };
+    image.src = photo;
+    window.addEventListener("resize", place);
+    return () => {
+      dead = true;
+      window.removeEventListener("resize", place);
     };
   }, [photo]);
 
@@ -299,73 +329,76 @@ export function NextApp() {
     <div
       className="blikra-next relative min-h-[100dvh] w-full overflow-hidden"
       style={{ background: palette.bg, color: palette.ink, ["--bn-ink" as string]: palette.ink, ["--bn-bg" as string]: palette.bg }}
+      ref={frameRef}
     >
-      {photo && (
-        <img
-          src={photo}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500"
-          style={{
-            transform: comparing ? "none" : whatIf === "tighter" ? "scale(1.22)" : undefined,
-          }}
-        />
-      )}
-      {whatIf === "lift" && !comparing && critique?.works[0]?.region && (
-        <div
-          className="pointer-events-none absolute"
-          style={{
-            left: `${critique.works[0].region.x * 100}%`,
-            top: `${critique.works[0].region.y * 100}%`,
-            width: `${critique.works[0].region.width * 100}%`,
-            height: `${critique.works[0].region.height * 100}%`,
-            background: "radial-gradient(circle, rgba(255,214,160,0.45), transparent 70%)",
-            mixBlendMode: "soft-light",
-          }}
-        />
-      )}
-      {phase === "looking" && photo && (
-        <>
-          <div className="bn-focus" />
-          <div className="bn-scan" />
-        </>
-      )}
-      {critique && phase === "talk" && (
-        <div
-          className="absolute inset-0 z-10"
-          onPointerDown={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            const x = (event.clientX - rect.left) / rect.width;
-            const y = (event.clientY - rect.top) / rect.height;
-            const start = { x, y, t: Date.now(), moved: false };
-            const move = (ev: PointerEvent) => {
-              const nx = (ev.clientX - rect.left) / rect.width;
-              const ny = (ev.clientY - rect.top) / rect.height;
-              if (Math.hypot(nx - start.x, ny - start.y) > 0.02) start.moved = true;
-              if (instrument === "crop" && start.moved) {
-                setCrop((current) => ({
-                  ...current,
-                  x: Math.min(0.6, Math.max(0, current.x + (nx - start.x))),
-                  y: Math.min(0.6, Math.max(0, current.y + (ny - start.y))),
-                }));
-                start.x = nx;
-                start.y = ny;
-              } else if (!start.moved && Date.now() - start.t > 260) {
-                setComparing(true);
-              }
-            };
-            const up = () => {
-              if (!start.moved && Date.now() - start.t < 260 && critique) {
-                setTapNote(noteForTap(critique, start.x, start.y));
-              }
-              setComparing(false);
-              window.removeEventListener("pointermove", move);
-              window.removeEventListener("pointerup", up);
-            };
-            window.addEventListener("pointermove", move);
-            window.addEventListener("pointerup", up);
-          }}
-        >
-          <SeeingLayer critique={critique} instrument={instrument} crop={crop} comparing={comparing} reveal={reveal} />
+      {photo && frame.width > 0 && (
+        <div className="absolute" style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}>
+          <img
+            src={photo}
+            alt=""
+            className="h-full w-full object-fill transition-transform duration-500"
+            style={{
+              transform: comparing ? "none" : whatIf === "tighter" ? "scale(1.22)" : undefined,
+            }}
+          />
+          {whatIf === "lift" && !comparing && critique?.works[0]?.region && (
+            <div
+              className="pointer-events-none absolute"
+              style={{
+                left: `${critique.works[0].region.x * 100}%`,
+                top: `${critique.works[0].region.y * 100}%`,
+                width: `${critique.works[0].region.width * 100}%`,
+                height: `${critique.works[0].region.height * 100}%`,
+                background: "radial-gradient(circle, rgba(255,214,160,0.45), transparent 70%)",
+                mixBlendMode: "soft-light",
+              }}
+            />
+          )}
+          {phase === "looking" && (
+            <>
+              <div className="bn-focus" />
+              <div className="bn-scan" />
+            </>
+          )}
+          {critique && phase === "talk" && (
+            <div
+              className="absolute inset-0 z-10"
+              onPointerDown={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                const x = (event.clientX - rect.left) / rect.width;
+                const y = (event.clientY - rect.top) / rect.height;
+                const start = { x, y, t: Date.now(), moved: false };
+                const move = (ev: PointerEvent) => {
+                  const nx = (ev.clientX - rect.left) / rect.width;
+                  const ny = (ev.clientY - rect.top) / rect.height;
+                  if (Math.hypot(nx - start.x, ny - start.y) > 0.02) start.moved = true;
+                  if (instrument === "crop" && start.moved) {
+                    setCrop((current) => ({
+                      ...current,
+                      x: Math.min(0.6, Math.max(0, current.x + (nx - start.x))),
+                      y: Math.min(0.6, Math.max(0, current.y + (ny - start.y))),
+                    }));
+                    start.x = nx;
+                    start.y = ny;
+                  } else if (!start.moved && Date.now() - start.t > 260) {
+                    setComparing(true);
+                  }
+                };
+                const up = () => {
+                  if (!start.moved && Date.now() - start.t < 260 && critique) {
+                    setTapNote(noteForTap(critique, start.x, start.y));
+                  }
+                  setComparing(false);
+                  window.removeEventListener("pointermove", move);
+                  window.removeEventListener("pointerup", up);
+                };
+                window.addEventListener("pointermove", move);
+                window.addEventListener("pointerup", up);
+              }}
+            >
+              <SeeingLayer critique={critique} instrument={instrument} crop={crop} comparing={comparing} reveal={reveal} />
+            </div>
+          )}
         </div>
       )}
 
@@ -436,7 +469,7 @@ export function NextApp() {
         >
           {demo && phase === "talk" && (
             <p className="mb-3 max-w-[18rem] text-[11px] leading-relaxed opacity-70">
-              Sample · recorded critique, stand-in picture. The marks are approximate.
+              Sample · recorded critique of this frame.
             </p>
           )}
           <p className="bn-serif max-w-[20rem] text-[1.35rem] leading-[1.35]" aria-live="polite">
