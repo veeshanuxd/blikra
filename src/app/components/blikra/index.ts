@@ -1,3 +1,4 @@
+export { SplashScreen } from './SplashScreen';
 export { ScoreCard } from './ScoreCard';
 export { GenreChip } from './GenreChip';
 export { LearningCard } from './LearningCard';

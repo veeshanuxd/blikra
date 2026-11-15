@@ -48,6 +48,7 @@ import {
   BottomTabBar,
   StatusBar,
   AnimatedScore,
+  SplashScreen,
   QuickActionCard,
   CritiqueRadarChart,
   CritiqueBarChart,
@@ -61,6 +62,7 @@ import { prepareImage } from './prepare-image';
 import { readPhotoFacts } from './read-exif';
 import { deleteCritique, loadHistory, saveCritique, type StoredCritique } from '../storage/history';
 import { loadProfile, saveProfile } from '../storage/profile';
+import { migrateStoredValue } from '../storage/migrate';
 import { localDateString } from '../storage/streak';
 import { deriveProgress, displayExif, focalBuckets, formatExifLine, weakestPillar } from './progress';
 import { ImageWithFallback } from './components/figma/ImageWithFallback';
@@ -118,7 +120,7 @@ function MainApp() {
   const [currentPhoto, setCurrentPhoto] = useState("");
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [currentEXIF, setCurrentEXIF] = useState<ExifFacts>(emptyExif());
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem("blikra.gemini_api_key") || "");
+  const [apiKey, setApiKey] = useState(() => migrateStoredValue(localStorage, "blikra.gemini_api_key", ["gemini_api_key"]));
   const [analysisResult, setAnalysisResult] = useState<Critique | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [loadProgress, setLoadProgress] = useState(12);
@@ -477,20 +479,7 @@ function MainApp() {
     switch (currentScreen) {
       // ==================== SPLASH ====================
       case 'splash':
-        return (
-          <div className="relative w-full h-full min-h-screen bg-black overflow-hidden flex flex-col items-center justify-center">
-            <img 
-              src="/splash.jpg" 
-              alt="Blikra Splash" 
-              className="absolute inset-0 w-full h-full object-cover" 
-            />
-            <div className="absolute bottom-16 flex space-x-1.5 z-10">
-              {[0, 1, 2].map(i => (
-                <div key={i} className="w-2 h-2 rounded-full bg-white/40 animate-pulse" style={{ animationDelay: `${i * 200}ms` }} />
-              ))}
-            </div>
-          </div>
-        );
+        return <SplashScreen />;
 
       // ==================== ONBOARDING ====================
       case 'onboarding':
@@ -2250,7 +2239,7 @@ function MainApp() {
                 lessonsCompleted={40}
                 badgesEarned={4}
                 overallScore={87}
-                certificateId="PS-2025-AC-001234"
+                certificateId="BK-2026-001234"
               />
             </div>
 
