@@ -191,7 +191,7 @@ export const copy = {
     openPhoto: "Open the photo",
     showAll: "Show all marks",
   hideMarks: "Hide other marks",
-  endTitle: "That's the sitting.",
+    endTitle: "You're done with this photo.",
   },
 } as const;
 

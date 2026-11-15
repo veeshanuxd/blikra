@@ -78,7 +78,7 @@ export function SittingView({
   }, [critique]);
 
   useEffect(() => {
-    headingRef.current?.focus();
+    headingRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions & { focusVisible?: boolean });
   }, [index, critique]);
 
   useEffect(() => {
@@ -182,13 +182,32 @@ export function SittingView({
               <p className="bn-callout mt-3 text-base leading-relaxed">{copy.beats.habit}</p>
             )}
             {step.kind === "try" && step.instrument === "crop" && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className="bn-btn bn-btn-tonal shrink-0" aria-pressed={comparing} onClick={() => setComparing((value) => !value)}>{comparing ? copy.tools.compareOn : copy.tools.compare}</button>
-                <button type="button" className="bn-btn bn-btn-tonal shrink-0" onClick={() => critique?.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
-                <button type="button" className="bn-btn bn-btn-tonal shrink-0" onClick={() => setCrop((c) => ({ ...c, x: Math.max(0, c.x - 0.04) }))}>{copy.tools.left}</button>
-                <button type="button" className="bn-btn bn-btn-tonal shrink-0" onClick={() => setCrop((c) => ({ ...c, x: Math.min(0.6, c.x + 0.04) }))}>{copy.tools.right}</button>
-                <button type="button" className="bn-btn bn-btn-tonal shrink-0" onClick={() => setCrop((c) => ({ ...c, y: Math.max(0, c.y - 0.04) }))}>{copy.tools.up}</button>
-                <button type="button" className="bn-btn bn-btn-tonal shrink-0" onClick={() => setCrop((c) => ({ ...c, y: Math.min(0.6, c.y + 0.04) }))}>{copy.tools.down}</button>
+              <div className="mt-4 flex flex-col items-start gap-3">
+                <button
+                  type="button"
+                  className={comparing ? "bn-btn bn-btn-primary w-full" : "bn-btn bn-btn-tonal w-full"}
+                  aria-pressed={comparing}
+                  onClick={() => setComparing((value) => !value)}
+                >
+                  {comparing ? copy.tools.compareOn : copy.tools.compare}
+                </button>
+                <div className="flex items-end gap-4">
+                  <div className="bn-pad" role="group" aria-label="Move the frame">
+                    <button type="button" className="bn-icon" aria-label={copy.tools.up} onClick={() => setCrop((c) => ({ ...c, y: Math.max(0, c.y - 0.04) }))}>
+                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 5 L6 12 H16 Z" fill="currentColor" /></svg>
+                    </button>
+                    <button type="button" className="bn-icon" aria-label={copy.tools.right} onClick={() => setCrop((c) => ({ ...c, x: Math.min(0.6, c.x + 0.04) }))}>
+                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M17 11 L10 6 V16 Z" fill="currentColor" /></svg>
+                    </button>
+                    <button type="button" className="bn-icon" aria-label={copy.tools.left} onClick={() => setCrop((c) => ({ ...c, x: Math.max(0, c.x - 0.04) }))}>
+                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 11 L12 6 V16 Z" fill="currentColor" /></svg>
+                    </button>
+                    <button type="button" className="bn-icon" aria-label={copy.tools.down} onClick={() => setCrop((c) => ({ ...c, y: Math.min(0.6, c.y + 0.04) }))}>
+                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 17 L6 10 H16 Z" fill="currentColor" /></svg>
+                    </button>
+                  </div>
+                  <button type="button" className="bn-text" onClick={() => critique?.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
+                </div>
               </div>
             )}
             {step.kind === "next" && (

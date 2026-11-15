@@ -52,6 +52,10 @@
   to { stroke-dashoffset: 0; }
 }
 
+.blikra-next :focus {
+  outline: none;
+}
+
 .blikra-next :focus-visible {
   outline: 3px solid #fffaf4;
   outline-offset: 3px;
@@ -198,6 +202,20 @@
   min-height: 0;
   overflow-y: auto;
   padding: 16px;
+}
+
+.blikra-next .bn-pad {
+  display: grid;
+  grid-template-columns: 48px 48px;
+  gap: 8px;
+}
+
+.blikra-next .bn-pad button {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
 }
 
 .blikra-next .bn-text {
