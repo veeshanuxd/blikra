@@ -1,8 +1,8 @@
 # Blikra
 
-Blikra is a critique companion for people learning to see. You bring a photograph. Blikra talks about what is actually in the frame: what is already working, why, and the one change to try on the next shot. Experience changes the tone, not the score.
+Blikra looks at a photo with you. The photo stays in the centre. Blikra says what works, why, and one thing to try next. The words change with your level. The score does not.
 
-The screens and layout come from an earlier app. The critique itself is made on the server, checked against a versioned rubric, and kept on this device.
+There is no second interface. `/next` opens the same app.
 
 ## Local app
 
@@ -24,7 +24,7 @@ npm run pages:dev
 
 `npm run pages:dev` is `wrangler pages dev dist`. Wrangler reads `GEMINI_API_KEY` from `.dev.vars`. Do not commit `.dev.vars`.
 
-An optional key can also be saved in the app under Settings → Advanced. The main path does not ask for one. If neither key is set, the critique stops with an error. It does not invent a score.
+An optional key is not part of the app. The critique uses `GEMINI_API_KEY` on the server. If it is missing, the app offers eight sample photos instead of inventing a score.
 
 ## Deploy to Cloudflare Pages
 

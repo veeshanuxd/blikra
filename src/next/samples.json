@@ -1,0 +1,1683 @@
+{
+  "samples": [
+    {
+      "id": "01",
+      "image": "/demo/01-knight.jpg",
+      "label": "Knight on a wall",
+      "alt": "A small wooden knight hanging on a plain wall.",
+      "centered": true,
+      "exif": {
+        "aperture": "f/4.9",
+        "shutter": "1/60s",
+        "iso": "160",
+        "focalLength": "47mm",
+        "camera": "DMC-TZ4",
+        "lens": null
+      },
+      "capturedAt": "2024:05:18 21:53:41",
+      "describe": {
+        "attention": "Eye path: from the empty wall, to the red feathers, to the face, to the body.",
+        "separation": "Subject: the wooden knight. The wall is only the background.",
+        "thirds": "Thirds: lines that split the photo into three. The knight sits on the middle line.",
+        "crop": "Crop: a tight frame around the knight, leaving out most of the wall."
+      },
+      "spots": [
+        {
+          "label": "Ask face",
+          "x": 0.51,
+          "y": 0.41,
+          "note": "The painted face is sharp. It is the part worth keeping."
+        },
+        {
+          "label": "Ask wall",
+          "x": 0.18,
+          "y": 0.4,
+          "note": "This wall is empty. The knight looks small because of it."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "Still life",
+        "genreConfidence": 90,
+        "scores": {
+          "framing": 40,
+          "composition": 40,
+          "lighting": 40,
+          "exposure": 55
+        },
+        "categoryEvidence": {
+          "framing": "The small wooden figure sits surrounded by a large expanse of plain wall with the top edge showing a ceiling line.",
+          "composition": "The object is placed near the center of a mostly empty frame, leaving massive unused space around it.",
+          "lighting": "Flat, direct light creates a faint shadow directly behind the toy and leaves the wall looking dim and grey.",
+          "exposure": "The painted details and red feathers are visible and readable, but the overall image brightness feels dull."
+        },
+        "overallScore": 44,
+        "model": "gemini-3.6-flash",
+        "opening": "The vibrant red feathers and the painted face of the wooden knight figure are sharp and clearly defined.",
+        "intentReflection": "You wanted to observe an object along with light and framing; while the toy itself is clear, the wide empty space around it and the flat light mean the framing and lighting are not yet helping the subject stand out.",
+        "works": [
+          {
+            "title": "Clear Subject Detail",
+            "observation": "The painted facial features and red feather plume of the figure are sharp.",
+            "why": "Clear focus lets the viewer appreciate the unique handcrafted character of the object.",
+            "howToImprove": "Keep this sharp focus while moving much closer to make these details the main visual element.",
+            "region": {
+              "x": 0.45,
+              "y": 0.36,
+              "width": 0.12,
+              "height": 0.1
+            },
+            "content": "The painted facial features and red feather plume of the figure are sharp."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Excessive Empty Space",
+            "observation": "The plain wall occupies most of the space around the small figure.",
+            "why": "Empty space that is larger than the subject makes the subject look tiny and less important.",
+            "howToImprove": "Step closer or zoom in so the edges of the frame fit tightly around the subject.",
+            "region": {
+              "x": 0.42,
+              "y": 0.16,
+              "width": 0.22,
+              "height": 0.58
+            },
+            "content": "The plain wall occupies most of the space around the small figure."
+          },
+          {
+            "title": "Flat Frontal Lighting",
+            "observation": "Direct light hits the figure head-on, casting a slight outline shadow on the wall.",
+            "why": "Front lighting flattens the rounded wood shape and makes the background look dull.",
+            "howToImprove": "Position a light source to the side of the subject so light grazes across its surfaces to create depth.",
+            "region": {
+              "x": 0.42,
+              "y": 0.16,
+              "width": 0.22,
+              "height": 0.58
+            },
+            "content": "Direct light hits the figure head-on, casting a slight outline shadow on the wall."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Step much closer",
+            "observation": "Move your camera closer to the hanging figure until it fills most of the picture height.",
+            "why": "Move significantly closer to fill the frame with the wooden toy and position it near a side light source.",
+            "howToImprove": "Move your camera closer to the hanging figure until it fills most of the picture height.",
+            "region": {
+              "x": 0.34,
+              "y": 0.1,
+              "width": 0.34,
+              "height": 0.72
+            },
+            "content": "Move your camera closer to the hanging figure until it fills most of the picture height."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Step much closer",
+            "detail": "Move your camera closer to the hanging figure until it fills most of the picture height."
+          },
+          {
+            "title": "Use side lighting",
+            "detail": "Place a lamp to the side of the toy so light creates subtle shadows that show its 3D shape."
+          },
+          {
+            "title": "Match object height",
+            "detail": "Hold the camera directly level with the figure's face to avoid showing the ceiling line above."
+          },
+          {
+            "title": "Crop out extra wall",
+            "detail": "Adjust the edges of your view so only the figure and its string are visible, leaving out empty margin."
+          },
+          {
+            "title": "Adjust shutter speed",
+            "detail": "At 1/60s shutter speed (how long the camera takes the picture), keep the camera steady or use a support to prevent blur in indoor light."
+          }
+        ],
+        "topFix": "Move significantly closer to fill the frame with the wooden toy and position it near a side light source.",
+        "genreAdvice": "Move significantly closer to fill the frame with the wooden toy and position it near a side light source.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 40,
+            "advice": "The small wooden figure sits surrounded by a large expanse of plain wall with the top edge showing a ceiling line."
+          },
+          {
+            "label": "Light",
+            "score": 40,
+            "advice": "Flat, direct light creates a faint shadow directly behind the toy and leaves the wall looking dim and grey."
+          }
+        ],
+        "horizonTiltDeg": null,
+        "cropSuggestion": {
+          "x": 0.34,
+          "y": 0.1,
+          "width": 0.34,
+          "height": 0.72
+        },
+        "scene": {
+          "setting": "indoor",
+          "light": "flat indoor artificial light with dim frontal illumination",
+          "timeOfDay": "night",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.5,
+              "y": 0.08,
+              "weight": 0.2
+            },
+            {
+              "x": 0.52,
+              "y": 0.28,
+              "weight": 0.75
+            },
+            {
+              "x": 0.5,
+              "y": 0.41,
+              "weight": 1
+            },
+            {
+              "x": 0.5,
+              "y": 0.58,
+              "weight": 0.55
+            }
+          ],
+          "subject": {
+            "x": 0.42,
+            "y": 0.16,
+            "width": 0.22,
+            "height": 0.58
+          },
+          "light": {
+            "degrees": 0,
+            "note": "Flat light from the front. A faint shadow sits on the wall.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "separation",
+            "thirds",
+            "crop"
+          ],
+          "horizonY": null
+        }
+      }
+    },
+    {
+      "id": "02",
+      "image": "/demo/02-buddha.jpg",
+      "label": "Statue and bottle",
+      "alt": "A white statue beside a bright blue painted bottle.",
+      "centered": true,
+      "exif": {
+        "aperture": "f/3.3",
+        "shutter": "1/10s",
+        "iso": "400",
+        "focalLength": "5mm",
+        "camera": "DMC-TZ4",
+        "lens": null
+      },
+      "capturedAt": "2024:05:19 08:56:40",
+      "describe": {
+        "attention": "Eye path: from the blue bottle, to the statue face, to the shoulder.",
+        "separation": "Subject: the white statue. The bottle pulls the eye away.",
+        "light": "Light: it comes from the left and shows the shape of the face.",
+        "crop": "Crop: the statue, with the bottle left out."
+      },
+      "spots": [
+        {
+          "label": "Ask statue",
+          "x": 0.58,
+          "y": 0.24,
+          "note": "Light from the left shows the face. This is the subject."
+        },
+        {
+          "label": "Ask bottle",
+          "x": 0.12,
+          "y": 0.45,
+          "note": "The bright bottle is cut off and pulls the eye from the statue."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "Still life",
+        "genreConfidence": 90,
+        "scores": {
+          "framing": 40,
+          "composition": 40,
+          "lighting": 70,
+          "exposure": 70
+        },
+        "categoryEvidence": {
+          "framing": "The top of the blue bottle is cut off by the upper edge, while the statue is cropped mid-torso.",
+          "composition": "The brightly painted blue bottle on the left fights for visual attention against the calm white statue.",
+          "lighting": "Soft light from the left side carves out the features of the statue face and shoulder against the dark alcove.",
+          "exposure": "The white plaster of the statue holds subtle midtone detail without washing out to pure bright white."
+        },
+        "overallScore": 55,
+        "model": "gemini-3.6-flash",
+        "opening": "The soft side light from the left clearly reveals the calm facial features and textured plaster of the white statue against the dark back wall. You observed how light creates form on a white object.",
+        "intentReflection": "You wanted to observe objects, light, and framing. The observation of light works well on the statue's face, but the framing includes a loud, sliced object on the left edge that disrupts your observation of the main subject.",
+        "works": [
+          {
+            "title": "Side light sculpting form",
+            "observation": "Light hits the statue from the left, leaving the right side in soft shadow.",
+            "why": "This directional light makes the nose, eyes, and folds of the robe feel three-dimensional rather than flat.",
+            "howToImprove": "Keep using light that strikes from an angle to highlight textures and physical shapes.",
+            "region": {
+              "x": 0.46,
+              "y": 0.1,
+              "width": 0.24,
+              "height": 0.26
+            },
+            "content": "Light hits the statue from the left, leaving the right side in soft shadow."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Competing visual elements",
+            "observation": "The painted blue bottle has high contrast yellow and red patterns right at the left frame edge.",
+            "why": "Bright colors and high contrast patterns pull the viewer's eye away from the main white statue.",
+            "howToImprove": "Move bright secondary objects out of the picture area before taking the shot.",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 0.28,
+              "height": 0.98
+            },
+            "content": "The painted blue bottle has high contrast yellow and red patterns right at the left frame edge."
+          },
+          {
+            "title": "Sliced edges",
+            "observation": "The top of the lace bottle cap and the bottom of the statue torso are cut off by the photo borders.",
+            "why": "Chopping off parts of objects right at the edge makes the framing look unintended.",
+            "howToImprove": "Step back slightly or tilt down to give full breathing room around the primary subject.",
+            "region": {
+              "x": 0.34,
+              "y": 0.05,
+              "width": 0.58,
+              "height": 0.93
+            },
+            "content": "The top of the lace bottle cap and the bottom of the statue torso are cut off by the photo borders."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Clear the area",
+            "observation": "Remove the blue bottle and background objects from the shelf so only the statue remains.",
+            "why": "Remove the bright blue bottle from the left side of the frame so the viewer's attention stays on the statue.",
+            "howToImprove": "Remove the blue bottle and background objects from the shelf so only the statue remains.",
+            "region": {
+              "x": 0.32,
+              "y": 0.02,
+              "width": 0.66,
+              "height": 0.96
+            },
+            "content": "Remove the blue bottle and background objects from the shelf so only the statue remains."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Clear the area",
+            "detail": "Remove the blue bottle and background objects from the shelf so only the statue remains."
+          },
+          {
+            "title": "Set camera position",
+            "detail": "Stand straight in front of the statue with your lens at eye level with the figure."
+          },
+          {
+            "title": "Check the light",
+            "detail": "Keep the soft light coming from the left side to show the detail in the face."
+          },
+          {
+            "title": "Frame the subject",
+            "detail": "Back up enough so the head and base of the statue are completely inside the borders."
+          },
+          {
+            "title": "Steady the camera",
+            "detail": "Rest your camera on a table because the 1/10s shutter speed, the time the lens stays open to gather light, is slow enough that hand movement can blur the photo."
+          }
+        ],
+        "topFix": "Remove the bright blue bottle from the left side of the frame so the viewer's attention stays on the statue.",
+        "genreAdvice": "Remove the bright blue bottle from the left side of the frame so the viewer's attention stays on the statue.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 40,
+            "advice": "The top of the blue bottle is cut off by the upper edge, while the statue is cropped mid-torso."
+          },
+          {
+            "label": "Light",
+            "score": 70,
+            "advice": "Soft light from the left side carves out the features of the statue face and shoulder against the dark alcove."
+          }
+        ],
+        "horizonTiltDeg": null,
+        "cropSuggestion": {
+          "x": 0.32,
+          "y": 0.02,
+          "width": 0.66,
+          "height": 0.96
+        },
+        "scene": {
+          "setting": "indoor",
+          "light": "Soft directional window or ambient lamp light from the left",
+          "timeOfDay": "morning",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.12,
+              "y": 0.4,
+              "weight": 0.85
+            },
+            {
+              "x": 0.56,
+              "y": 0.22,
+              "weight": 1
+            },
+            {
+              "x": 0.72,
+              "y": 0.55,
+              "weight": 0.5
+            }
+          ],
+          "subject": {
+            "x": 0.34,
+            "y": 0.05,
+            "width": 0.58,
+            "height": 0.93
+          },
+          "light": {
+            "degrees": 270,
+            "note": "Soft light from the left shows the face and leaves the right side in shadow.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "separation",
+            "light",
+            "crop"
+          ],
+          "horizonY": null
+        }
+      }
+    },
+    {
+      "id": "03",
+      "image": "/demo/03-underpass.jpg",
+      "label": "Brick tunnel",
+      "alt": "A dark brick tunnel opening onto a bright path.",
+      "centered": false,
+      "exif": {
+        "aperture": "f/3.3",
+        "shutter": "1/160s",
+        "iso": "400",
+        "focalLength": "5mm",
+        "camera": "DMC-TZ4",
+        "lens": null
+      },
+      "capturedAt": "2024:05:20 16:58:02",
+      "describe": {
+        "attention": "Eye path: from the dark ceiling, to the bright opening, down the path.",
+        "thirds": "Thirds: lines that split the photo into three. The bright opening sits near the middle.",
+        "light": "Light: the bright day is outside. The tunnel is in shadow.",
+        "crop": "Crop: less ceiling, more of the opening and the path."
+      },
+      "spots": [
+        {
+          "label": "Ask light",
+          "x": 0.5,
+          "y": 0.46,
+          "note": "The bright opening is where the eye goes."
+        },
+        {
+          "label": "Ask ceiling",
+          "x": 0.5,
+          "y": 0.16,
+          "note": "The dark ceiling takes the top of the photo and adds little."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "Architecture",
+        "genreConfidence": 80,
+        "scores": {
+          "framing": 55,
+          "composition": 70,
+          "lighting": 40,
+          "exposure": 55
+        },
+        "categoryEvidence": {
+          "framing": "The dark tunnel edges surround the central opening, but the heavy dark ceiling takes up almost half the picture.",
+          "composition": "The straight brick walls lead the eye directly to the bright outdoor courtyard at the end of the path.",
+          "lighting": "Bright afternoon daylight fills the distant courtyard while leaving the inside of the passage in flat shadow.",
+          "exposure": "Details remain readable in the sunlit outdoor area, but the surrounding dark brick loses texture in murky shadows."
+        },
+        "overallScore": 55,
+        "model": "gemini-3.6-flash",
+        "opening": "The brick walls create a natural frame that draws the eye straight toward the bright courtyard at the end of the path.",
+        "intentReflection": "You wanted to capture framing, light, and moments; while the dark walls successfully frame the daylight outside, the distant subject is too far away to create a clear situation or human moment.",
+        "works": [
+          {
+            "title": "Natural border framing",
+            "observation": "The dark brick walls form a clean rectangle framing the sunlit courtyard.",
+            "why": "It acts as a border the scene itself makes, directing immediate attention to the illuminated background.",
+            "howToImprove": "Keep this framing style, but move closer so the border doesn't swallow most of the image.",
+            "region": {
+              "x": 0.32,
+              "y": 0.38,
+              "width": 0.34,
+              "height": 0.24
+            },
+            "content": "The dark brick walls form a clean rectangle framing the sunlit courtyard."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Heavy dark ceiling",
+            "observation": "Dark concrete slab covers the upper third of the picture with empty space.",
+            "why": "It takes up valuable room in the picture without adding any shape, detail, or interest.",
+            "howToImprove": "Tilt your camera downward to cut out the top ceiling and show more of the brick path.",
+            "region": {
+              "x": 0.04,
+              "y": 0,
+              "width": 0.92,
+              "height": 0.38
+            },
+            "content": "Dark concrete slab covers the upper third of the picture with empty space."
+          },
+          {
+            "title": "Distant main subject",
+            "observation": "The cyclist and distant buildings appear very small inside the central opening.",
+            "why": "When the subject is small and far away, the image feels more like empty walls than an active moment.",
+            "howToImprove": "Wait for a person or cyclist to move into the lit area right where the tunnel ends.",
+            "region": {
+              "x": 0.34,
+              "y": 0.38,
+              "width": 0.3,
+              "height": 0.22
+            },
+            "content": "The cyclist and distant buildings appear very small inside the central opening."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Positioning",
+            "observation": "Walk forward several paces until the bright opening fills a larger part of your picture.",
+            "why": "Step forward toward the light to make the opening larger, and tilt the camera down to remove the dark ceiling.",
+            "howToImprove": "Walk forward several paces until the bright opening fills a larger part of your picture.",
+            "region": {
+              "x": 0.08,
+              "y": 0.32,
+              "width": 0.84,
+              "height": 0.66
+            },
+            "content": "Walk forward several paces until the bright opening fills a larger part of your picture."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Positioning",
+            "detail": "Walk forward several paces until the bright opening fills a larger part of your picture."
+          },
+          {
+            "title": "Camera angle",
+            "detail": "Tilt the camera slightly down to eliminate the dark, empty ceiling area."
+          },
+          {
+            "title": "Timing",
+            "detail": "Wait for a person or cyclist to pass through the illuminated doorway area."
+          },
+          {
+            "title": "Framing the edges",
+            "detail": "Keep just enough of the side brick walls visible to create a border around the bright scene."
+          },
+          {
+            "title": "Camera setting",
+            "detail": "Keep your shutter speed at 1/160 second (which opens the camera for 1/160th of a second) to freeze walking people clearly."
+          }
+        ],
+        "topFix": "Step forward toward the light to make the opening larger, and tilt the camera down to remove the dark ceiling.",
+        "genreAdvice": "Step forward toward the light to make the opening larger, and tilt the camera down to remove the dark ceiling.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 55,
+            "advice": "The dark tunnel edges surround the central opening, but the heavy dark ceiling takes up almost half the picture."
+          },
+          {
+            "label": "Light",
+            "score": 40,
+            "advice": "Bright afternoon daylight fills the distant courtyard while leaving the inside of the passage in flat shadow."
+          }
+        ],
+        "horizonTiltDeg": null,
+        "cropSuggestion": {
+          "x": 0.08,
+          "y": 0.32,
+          "width": 0.84,
+          "height": 0.66
+        },
+        "scene": {
+          "setting": "outdoor",
+          "light": "Bright afternoon sunlight outside contrasting with deep shadow inside the passage.",
+          "timeOfDay": "Late afternoon",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.5,
+              "y": 0.14,
+              "weight": 0.35
+            },
+            {
+              "x": 0.49,
+              "y": 0.46,
+              "weight": 1
+            },
+            {
+              "x": 0.5,
+              "y": 0.72,
+              "weight": 0.6
+            }
+          ],
+          "subject": {
+            "x": 0.4,
+            "y": 0.66,
+            "width": 0.2,
+            "height": 0.28
+          },
+          "light": {
+            "degrees": 0,
+            "note": "Bright daylight sits in the opening. The brick around it is in shadow.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "thirds",
+            "light",
+            "crop"
+          ],
+          "horizonY": null
+        }
+      }
+    },
+    {
+      "id": "04",
+      "image": "/demo/04-vizsla.jpg",
+      "label": "Dog in grass",
+      "alt": "A brown dog lying in green grass and looking at the camera.",
+      "centered": true,
+      "exif": {
+        "aperture": "f/8.0",
+        "shutter": "1/250s",
+        "iso": "6400",
+        "focalLength": "200mm",
+        "camera": "Canon EOS 550D",
+        "lens": null
+      },
+      "capturedAt": "2024:08:09 20:49:25",
+      "describe": {
+        "attention": "Eye path: from the grass above the head, to the eyes, to the nose, to the back.",
+        "separation": "Subject: the dog. The grass is only the setting.",
+        "eye-line": "Eye line: a line at the height of the eyes. The camera is a little above it.",
+        "light": "Light: soft and flat, from the front. No bright spot in the eyes.",
+        "crop": "Crop: less grass above the head, with the paws still in the photo."
+      },
+      "spots": [
+        {
+          "label": "Ask eyes",
+          "x": 0.5,
+          "y": 0.38,
+          "note": "The eyes look straight at the camera. That is the moment."
+        },
+        {
+          "label": "Ask grass",
+          "x": 0.5,
+          "y": 0.12,
+          "note": "The grass above the head is empty and pushes the dog down."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "Pet",
+        "genreConfidence": 95,
+        "scores": {
+          "framing": 60,
+          "composition": 70,
+          "lighting": 60,
+          "exposure": 65
+        },
+        "categoryEvidence": {
+          "framing": "The dog's head and ears fit comfortably inside the upper frame, but the lower edge cuts close to its paws and tennis ball while leaving a wide area of grass above.",
+          "composition": "The dog's head sits in the center with its resting body anchoring the left, creating a clear, direct view of the dog's expression.",
+          "lighting": "Soft evening light falls evenly across the dog's brown fur without strong shadows or bright glare.",
+          "exposure": "The dog's coat keeps its rich brown tone and eye detail, though high sensor noise is visible in the grass background."
+        },
+        "overallScore": 64,
+        "model": "gemini-3.6-flash",
+        "opening": "The dog's amber eyes and attentive facial expression are sharp and immediately bring life to the middle of the frame.",
+        "intentReflection": "You aimed to capture a moment observing an object, light, and framing; while the dog's focused expression and resting posture capture a genuine moment, the high placement of the dog leaves too much empty grass above and tight space around the tennis ball below.",
+        "works": [
+          {
+            "title": "Clear eye contact",
+            "observation": "Both eyes are sharp and looking directly into the camera lens.",
+            "why": "Direct eye contact creates an instant personal connection with the subject.",
+            "howToImprove": "Keep placing your camera at the exact eye level of the pet to preserve this engagement.",
+            "region": {
+              "x": 0.38,
+              "y": 0.33,
+              "width": 0.26,
+              "height": 0.1
+            },
+            "content": "Both eyes are sharp and looking directly into the camera lens."
+          },
+          {
+            "title": "Natural posture",
+            "observation": "The dog lies relaxed on the grass with its tongue out and paws forward.",
+            "why": "A resting posture gives the picture a calm, unforced feel.",
+            "howToImprove": "Wait for these quiet moments between activities rather than forcing a pose.",
+            "region": {
+              "x": 0.02,
+              "y": 0.24,
+              "width": 0.92,
+              "height": 0.58
+            },
+            "content": "The dog lies relaxed on the grass with its tongue out and paws forward."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Unbalanced headroom",
+            "observation": "There is a wide strip of plain grass across the top third of the photo, while the dog's paws sit near the bottom edge.",
+            "why": "Empty space above pushes the main subject down and makes the crop feel accidental.",
+            "howToImprove": "Tilt the camera down slightly to trim the upper grass and give the paws more room at the bottom.",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1,
+              "height": 0.28
+            },
+            "content": "There is a wide strip of plain grass across the top third of the photo, while the dog's paws sit near the bottom edge."
+          },
+          {
+            "title": "Submerged tennis ball",
+            "observation": "The green tennis ball near the front paw is partially hidden by grass blades.",
+            "why": "An incomplete story element draws the eye down without fully revealing what the dog is guarding.",
+            "howToImprove": "Shift your angle slightly higher or clear a few grass stems so the ball is fully visible.",
+            "region": {
+              "x": 0.02,
+              "y": 0.24,
+              "width": 0.92,
+              "height": 0.58
+            },
+            "content": "The green tennis ball near the front paw is partially hidden by grass blades."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Position",
+            "observation": "Lie flat on the grass so the camera lens is level with the dog's collar.",
+            "why": "Lower your camera position to grass level and tilt down slightly so less empty ground fills the top of the image.",
+            "howToImprove": "Lie flat on the grass so the camera lens is level with the dog's collar.",
+            "region": {
+              "x": 0,
+              "y": 0.18,
+              "width": 1,
+              "height": 0.78
+            },
+            "content": "Lie flat on the grass so the camera lens is level with the dog's collar."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Position",
+            "detail": "Lie flat on the grass so the camera lens is level with the dog's collar."
+          },
+          {
+            "title": "Framing",
+            "detail": "Center the dog's head slightly lower in the frame so equal space surrounds its ears and paws."
+          },
+          {
+            "title": "Timing",
+            "detail": "Press the shutter when the dog looks straight at you while holding still between breaths."
+          },
+          {
+            "title": "Light",
+            "detail": "Keep the light behind or to the side of you so soft dusk illumination covers the front of the coat evenly."
+          },
+          {
+            "title": "Camera settings",
+            "detail": "Lower the ISO sensitivity setting from 6400 to a lower number like 800 or 1600 to reduce grainy digital noise, and open the lens aperture wider than f/8.0 to let in more light."
+          }
+        ],
+        "topFix": "Lower your camera position to grass level and tilt down slightly so less empty ground fills the top of the image.",
+        "genreAdvice": "Lower your camera position to grass level and tilt down slightly so less empty ground fills the top of the image.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 60,
+            "advice": "The dog's head and ears fit comfortably inside the upper frame, but the lower edge cuts close to its paws and tennis ba."
+          },
+          {
+            "label": "Light",
+            "score": 60,
+            "advice": "Soft evening light falls evenly across the dog's brown fur without strong shadows or bright glare."
+          }
+        ],
+        "horizonTiltDeg": null,
+        "cropSuggestion": {
+          "x": 0,
+          "y": 0.18,
+          "width": 1,
+          "height": 0.78
+        },
+        "scene": {
+          "setting": "outdoor",
+          "light": "Soft, diffused dusk light without direct sunlight or heavy shadows.",
+          "timeOfDay": "late evening",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.46,
+              "y": 0.2,
+              "weight": 0.2
+            },
+            {
+              "x": 0.47,
+              "y": 0.38,
+              "weight": 0.9
+            },
+            {
+              "x": 0.54,
+              "y": 0.38,
+              "weight": 1
+            },
+            {
+              "x": 0.5,
+              "y": 0.43,
+              "weight": 0.65
+            },
+            {
+              "x": 0.06,
+              "y": 0.62,
+              "weight": 0.35
+            }
+          ],
+          "subject": {
+            "x": 0.02,
+            "y": 0.24,
+            "width": 0.92,
+            "height": 0.58
+          },
+          "light": {
+            "degrees": 12,
+            "note": "Soft dusk light from the front. No bright spot in the eyes.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "separation",
+            "eye-line",
+            "light",
+            "crop"
+          ],
+          "horizonY": null
+        }
+      }
+    },
+    {
+      "id": "05",
+      "image": "/demo/05-path.jpg",
+      "label": "Couple on a path",
+      "alt": "Two people walking away on a path, with a lake and a mountain.",
+      "centered": false,
+      "exif": {
+        "aperture": "f/5.6",
+        "shutter": "1/1600s",
+        "iso": "200",
+        "focalLength": "26mm",
+        "camera": "RICOH GR IIIx,",
+        "lens": "GR LENS 26mm F2.8"
+      },
+      "capturedAt": "2024:08:27 15:50:26",
+      "describe": {
+        "attention": "Eye path: from the mountain, to the two people, to their shadows, along the path.",
+        "horizon": "Horizon: the line where the lake meets the land. It sits near the middle.",
+        "thirds": "Thirds: lines that split the photo into three. The people sit near a lower line.",
+        "light": "Light: bright sun from ahead casts long shadows toward the camera."
+      },
+      "spots": [
+        {
+          "label": "Ask people",
+          "x": 0.36,
+          "y": 0.56,
+          "note": "The two people and their shadows are the moment on the path."
+        },
+        {
+          "label": "Ask mountain",
+          "x": 0.5,
+          "y": 0.22,
+          "note": "The dark mountain fills the top and takes attention from the people."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "Street",
+        "genreConfidence": 75,
+        "scores": {
+          "framing": 55,
+          "composition": 70,
+          "lighting": 70,
+          "exposure": 70
+        },
+        "categoryEvidence": {
+          "framing": "The vertical frame includes the walking couple and curving walkway, but devotes more than half the image to a dark, featureless mountain slope above.",
+          "composition": "The S-curve paved path naturally draws the eye up to the walking couple and their dark shadows on the stone.",
+          "lighting": "Bright mid-afternoon light coming from behind the mountain casts distinct dark shadows forward onto the light pavement.",
+          "exposure": "The exposure protects the bright clouds and sunlit path well, leaving the large mountain face heavily shadowed."
+        },
+        "overallScore": 66,
+        "model": "gemini-3.6-flash",
+        "opening": "The bright pavement and the long dark shadows cast forward by the walking couple instantly draw the eye into the scene.",
+        "intentReflection": "You wanted to capture a moment observing people, objects, situation, light, and framing. The strong shadows on the walkway and the curving path anchor the human moment well, but the massive dark mountain wall takes over the top half of the photo, distracting from the people and the lake scene.",
+        "works": [
+          {
+            "title": "Shadow shapes on path",
+            "observation": "The dark shadows of the two walkers stretch out cleanly across the light grey paving stones.",
+            "why": "The contrast between the dark shapes and the bright path creates an engaging visual anchor at the bottom of the picture.",
+            "howToImprove": "Keep this element intact by keeping your distance far enough to prevent cutting off the shadow tips.",
+            "region": {
+              "x": 0.16,
+              "y": 0.62,
+              "width": 0.42,
+              "height": 0.2
+            },
+            "content": "The dark shadows of the two walkers stretch out cleanly across the light grey paving stones."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Overpowering mountain shadow",
+            "observation": "The massive dark mountain side fills the upper half of the image in deep shadow.",
+            "why": "The huge dark block draws heavy visual weight away from the light, airy feeling of the lake and the walking couple.",
+            "howToImprove": "Tilt the camera down slightly or walk closer to eliminate the top portion of the mountain wall.",
+            "region": {
+              "x": 0,
+              "y": 0.02,
+              "width": 1,
+              "height": 0.4
+            },
+            "content": "The massive dark mountain side fills the upper half of the image in deep shadow."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Position",
+            "observation": "Stand on the paved path a few steps closer behind the walking couple.",
+            "why": "Tilt the camera down and move closer to cut out the large dark mountain wall while keeping the couple and their shadows centered on the path.",
+            "howToImprove": "Stand on the paved path a few steps closer behind the walking couple.",
+            "region": {
+              "x": 0.04,
+              "y": 0.36,
+              "width": 0.92,
+              "height": 0.6
+            },
+            "content": "Stand on the paved path a few steps closer behind the walking couple."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Position",
+            "detail": "Stand on the paved path a few steps closer behind the walking couple."
+          },
+          {
+            "title": "Timing",
+            "detail": "Wait until the couple reaches the curve in the path so their shadows extend cleanly onto the pavers."
+          },
+          {
+            "title": "Lighting",
+            "detail": "Shoot when bright afternoon sunlight casts sharp, high-contrast shadows forward on the ground."
+          },
+          {
+            "title": "Framing",
+            "detail": "Tilt your camera down to cut out the upper dark mountain while keeping the path, the couple, and the lake shoreline."
+          },
+          {
+            "title": "Camera setting",
+            "detail": "Use a fast shutter speed of 1/1600s, the time the camera takes to freeze a single frame, to keep the walking people perfectly sharp in bright daylight."
+          }
+        ],
+        "topFix": "Tilt the camera down and move closer to cut out the large dark mountain wall while keeping the couple and their shadows centered on the path.",
+        "genreAdvice": "Tilt the camera down and move closer to cut out the large dark mountain wall while keeping the couple and their shadows centered on the path.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 55,
+            "advice": "The vertical frame includes the walking couple and curving walkway, but devotes more than half the image to a dark, fea."
+          },
+          {
+            "label": "Light",
+            "score": 70,
+            "advice": "Bright mid-afternoon light coming from behind the mountain casts distinct dark shadows forward onto the light pavement."
+          }
+        ],
+        "horizonTiltDeg": 0,
+        "cropSuggestion": {
+          "x": 0.04,
+          "y": 0.36,
+          "width": 0.92,
+          "height": 0.6
+        },
+        "scene": {
+          "setting": "outdoor",
+          "light": "Bright afternoon sunlight with strong backlighting and high contrast shadows",
+          "timeOfDay": "late afternoon",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.5,
+              "y": 0.2,
+              "weight": 0.3
+            },
+            {
+              "x": 0.36,
+              "y": 0.55,
+              "weight": 1
+            },
+            {
+              "x": 0.38,
+              "y": 0.72,
+              "weight": 0.7
+            },
+            {
+              "x": 0.62,
+              "y": 0.84,
+              "weight": 0.4
+            }
+          ],
+          "subject": {
+            "x": 0.2,
+            "y": 0.46,
+            "width": 0.32,
+            "height": 0.26
+          },
+          "light": {
+            "degrees": 15,
+            "note": "Bright afternoon sun from ahead. Shadows fall toward the camera.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "horizon",
+            "thirds",
+            "light"
+          ],
+          "horizonY": 0.37
+        }
+      }
+    },
+    {
+      "id": "06",
+      "image": "/demo/06-flag.jpg",
+      "label": "Dock and red flag",
+      "alt": "Two people sitting on a dock, with a red flag at the left.",
+      "centered": false,
+      "exif": {
+        "aperture": "f/5.6",
+        "shutter": "1/1250s",
+        "iso": "200",
+        "focalLength": "26mm",
+        "camera": "RICOH GR IIIx",
+        "lens": null
+      },
+      "capturedAt": "2024:08:27 15:49:09",
+      "describe": {
+        "attention": "Eye path: from the red flag, to the two people, across the water.",
+        "separation": "Subject: the two people. The flag and the sign compete with them.",
+        "eye-line": "Eye line: a line at the height of their heads as they look at the lake.",
+        "light": "Light: bright afternoon sun from above, on the dock and the mountains."
+      },
+      "spots": [
+        {
+          "label": "Ask couple",
+          "x": 0.48,
+          "y": 0.62,
+          "note": "The two people sitting still are the quiet moment."
+        },
+        {
+          "label": "Ask flag",
+          "x": 0.14,
+          "y": 0.28,
+          "note": "The red flag is large and pulls the eye from the lake."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "People",
+        "genreConfidence": 85,
+        "scores": {
+          "framing": 40,
+          "composition": 55,
+          "lighting": 70,
+          "exposure": 70
+        },
+        "categoryEvidence": {
+          "framing": "The large red flag in the upper-left corner cuts across the mountain landscape, while a sign sits close to the couple on the shore.",
+          "composition": "The wooden dock creates lines that lead the eye toward the seated couple, but the red flag and metal sign fight for attention.",
+          "lighting": "Bright mid-afternoon sun clearly defines the texture of the wooden dock and the shape of the mountain ridge across the water.",
+          "exposure": "Sky, mountain tones, and shadow details on the couple's backs are preserved without harsh blown patches."
+        },
+        "overallScore": 59,
+        "model": "gemini-3.6-flash",
+        "opening": "The couple sitting quietly at the end of the wooden dock creates a clear, restful human element against the vast lake and mountains.",
+        "intentReflection": "You wanted to capture observed moments, light, and framing; while the quiet moment between the couple sitting by the water works well, the bright red banner intruding on the left and the sign on the right crowd the framing and draw attention away from that moment.",
+        "works": [
+          {
+            "title": "Clear subject placement",
+            "observation": "The two people sit right at the point where the wooden dock meets the pebble shoreline.",
+            "why": "Their quiet posture gives the vast landscape a human anchor and scale.",
+            "howToImprove": "Keep placing people where their outline breaks cleanly against the water or land.",
+            "region": {
+              "x": 0.38,
+              "y": 0.54,
+              "width": 0.2,
+              "height": 0.1
+            },
+            "content": "The two people sit right at the point where the wooden dock meets the pebble shoreline."
+          },
+          {
+            "title": "Dock line guidance",
+            "observation": "The grey wooden planks run diagonally from the bottom into the picture toward the lake.",
+            "why": "This creates lines that lead the eye naturally toward the couple and the open water.",
+            "howToImprove": "Align your standing position so the wooden lines point directly toward your subject.",
+            "region": {
+              "x": 0.34,
+              "y": 0.52,
+              "width": 0.28,
+              "height": 0.24
+            },
+            "content": "The grey wooden planks run diagonally from the bottom into the picture toward the lake."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Intruding red banner",
+            "observation": "A large red mesh flag fills almost the entire top-left section of the image.",
+            "why": "The strong color and bold white text draw attention away from the calm lake scene.",
+            "howToImprove": "Take two steps forward so the banner falls entirely behind your shoulder and out of the picture.",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 0.42,
+              "height": 0.78
+            },
+            "content": "A large red mesh flag fills almost the entire top-left section of the image."
+          },
+          {
+            "title": "Distracting beach sign",
+            "observation": "A white rectangular information sign stands on a metal pole just to the right of the couple.",
+            "why": "The bright white card and text compete directly with the man's posture and break the quiet feel of the shoreline.",
+            "howToImprove": "Shift your standing position to the left so the sign drops behind the couple or past the right border.",
+            "region": {
+              "x": 0.34,
+              "y": 0.52,
+              "width": 0.28,
+              "height": 0.24
+            },
+            "content": "A white rectangular information sign stands on a metal pole just to the right of the couple."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Step past the banner",
+            "observation": "Walk two paces forward onto the wooden dock so the red flag is completely behind you.",
+            "why": "Step past the red banner and shift left so neither the flag nor the beach sign intrudes on the couple and the lake.",
+            "howToImprove": "Walk two paces forward onto the wooden dock so the red flag is completely behind you.",
+            "region": {
+              "x": 0.3,
+              "y": 0.16,
+              "width": 0.46,
+              "height": 0.72
+            },
+            "content": "Walk two paces forward onto the wooden dock so the red flag is completely behind you."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Step past the banner",
+            "detail": "Walk two paces forward onto the wooden dock so the red flag is completely behind you."
+          },
+          {
+            "title": "Change your position",
+            "detail": "Move slightly to the left on the dock so the metal sign on the gravel disappears behind the right edge of your frame."
+          },
+          {
+            "title": "Wait for the moment",
+            "detail": "Press the shutter when the couple is relaxed and looking out across the water together."
+          },
+          {
+            "title": "Frame the horizon",
+            "detail": "Keep the line where the water meets the mountains balanced across the middle third of the picture."
+          },
+          {
+            "title": "Check lens aperture",
+            "detail": "Keep your lens opening around f/5.6, the size of the opening inside the lens, to ensure both the people nearby and the distant mountains remain sharp."
+          }
+        ],
+        "topFix": "Step past the red banner and shift left so neither the flag nor the beach sign intrudes on the couple and the lake.",
+        "genreAdvice": "Step past the red banner and shift left so neither the flag nor the beach sign intrudes on the couple and the lake.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 40,
+            "advice": "The large red flag in the upper-left corner cuts across the mountain landscape, while a sign sits close to the couple o."
+          },
+          {
+            "label": "Light",
+            "score": 70,
+            "advice": "Bright mid-afternoon sun clearly defines the texture of the wooden dock and the shape of the mountain ridge across the."
+          }
+        ],
+        "horizonTiltDeg": 0,
+        "cropSuggestion": {
+          "x": 0.3,
+          "y": 0.16,
+          "width": 0.46,
+          "height": 0.72
+        },
+        "scene": {
+          "setting": "outdoor",
+          "light": "direct mid-afternoon sunlight",
+          "timeOfDay": "mid-afternoon",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.16,
+              "y": 0.28,
+              "weight": 0.9
+            },
+            {
+              "x": 0.46,
+              "y": 0.6,
+              "weight": 1
+            },
+            {
+              "x": 0.62,
+              "y": 0.4,
+              "weight": 0.45
+            },
+            {
+              "x": 0.78,
+              "y": 0.5,
+              "weight": 0.4
+            }
+          ],
+          "subject": {
+            "x": 0.34,
+            "y": 0.52,
+            "width": 0.28,
+            "height": 0.24
+          },
+          "light": {
+            "degrees": 20,
+            "note": "Direct afternoon sun from above. The dock and the ridge are clear.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "separation",
+            "eye-line",
+            "light"
+          ],
+          "horizonY": 0.36
+        }
+      }
+    },
+    {
+      "id": "07",
+      "image": "/demo/07-jetty.jpg",
+      "label": "Couple on a dock",
+      "alt": "Two people sitting at the far edge of a wide wooden dock.",
+      "centered": false,
+      "exif": {
+        "aperture": "f/5.6",
+        "shutter": "1/800s",
+        "iso": "200",
+        "focalLength": "26mm",
+        "camera": "RICOH GR IIIx",
+        "lens": null
+      },
+      "capturedAt": "2024:08:27 15:49:01",
+      "describe": {
+        "attention": "Eye path: across the empty dock, to the two people, then to the mountain.",
+        "horizon": "Horizon: the line where the water meets the far shore.",
+        "thirds": "Thirds: lines that split the photo into three. The people are small near the middle.",
+        "light": "Light: hard afternoon sun from above, on their backs."
+      },
+      "spots": [
+        {
+          "label": "Ask couple",
+          "x": 0.5,
+          "y": 0.38,
+          "note": "The two people are the moment, but they are small in the frame."
+        },
+        {
+          "label": "Ask deck",
+          "x": 0.5,
+          "y": 0.55,
+          "note": "The wooden dock fills the lower half and adds little to the moment."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "People",
+        "genreConfidence": 75,
+        "scores": {
+          "framing": 40,
+          "composition": 55,
+          "lighting": 70,
+          "exposure": 70
+        },
+        "categoryEvidence": {
+          "framing": "A large wooden deck takes up nearly the entire lower half of the frame, pushing the main figures small into the distance.",
+          "composition": "The wooden floorboards form strong vertical lines leading up to the couple, but extra activity along the left shoreline competes for attention.",
+          "lighting": "Bright mid-afternoon sunlight clearly separates the couple's illuminated backs from the dark tones of the mountain behind them.",
+          "exposure": "Tones remain readable from the sunlit wooden deck to the shaded mountain slopes without losing detail."
+        },
+        "overallScore": 59,
+        "model": "gemini-3.6-flash",
+        "opening": "The two figures sitting together at the far edge of the wooden deck create a quiet central focus against the open water.",
+        "intentReflection": "You wanted to capture moments of people and surroundings through deliberate framing; the quiet pause between the couple is a compelling moment, but the vast amount of empty deck in the lower half dilutes that focus.",
+        "works": [
+          {
+            "title": "Wood Planks Pointing Forward",
+            "observation": "The parallel lines of the wooden deck boards run vertically up the lower half of the image straight toward the couple.",
+            "why": "These long structural lines naturally direct the viewer's eyes upward to where the two people are sitting.",
+            "howToImprove": "Use these lines intentionality by starting them right at the lower edge while getting closer to the couple.",
+            "region": {
+              "x": 0.42,
+              "y": 0.33,
+              "width": 0.16,
+              "height": 0.1
+            },
+            "content": "The parallel lines of the wooden deck boards run vertically up the lower half of the image straight toward the couple."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Dominant Foreground Deck",
+            "observation": "The grey wooden platform covers almost half of the total picture area without containing any detail essential to the story.",
+            "why": "This vast empty surface makes the main subjects look tiny and pushes them into the middle of the frame.",
+            "howToImprove": "Step forward onto the deck and lower your height to reduce the deck space and give the couple more presence.",
+            "region": {
+              "x": 0,
+              "y": 0.42,
+              "width": 1,
+              "height": 0.28
+            },
+            "content": "The grey wooden platform covers almost half of the total picture area without containing any detail essential to the story."
+          },
+          {
+            "title": "Distracting Shoreline Activity",
+            "observation": "Swimmers, paddleboards, and secondary figures line the shore directly to the left of the couple.",
+            "why": "Bright red paddleboards and moving figures pull the viewer's eye away from the quiet moment between the main couple.",
+            "howToImprove": "Shift your standing position to the right so the couple is framed against the calm water instead of the busy beach.",
+            "region": {
+              "x": 0.42,
+              "y": 0.32,
+              "width": 0.16,
+              "height": 0.12
+            },
+            "content": "Swimmers, paddleboards, and secondary figures line the shore directly to the left of the couple."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Step onto the deck",
+            "observation": "Walk forward onto the wooden platform to exclude the grass and gravel at the very bottom.",
+            "why": "Step onto the deck and crouch lower so the couple fills more of the frame and the empty foreground wood is reduced.",
+            "howToImprove": "Walk forward onto the wooden platform to exclude the grass and gravel at the very bottom.",
+            "region": {
+              "x": 0.22,
+              "y": 0.08,
+              "width": 0.56,
+              "height": 0.42
+            },
+            "content": "Walk forward onto the wooden platform to exclude the grass and gravel at the very bottom."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Step onto the deck",
+            "detail": "Walk forward onto the wooden platform to exclude the grass and gravel at the very bottom."
+          },
+          {
+            "title": "Crouch down",
+            "detail": "Lower your camera height so you are looking across the deck at shoulder level with the seated couple."
+          },
+          {
+            "title": "Shift right",
+            "detail": "Move slightly to your right so the couple is backed by open water rather than the crowded beach."
+          },
+          {
+            "title": "Wait for the moment",
+            "detail": "Press the shutter when the couple turns toward each other to capture a personal interaction."
+          },
+          {
+            "title": "Set your aperture",
+            "detail": "Keep an aperture of f/5.6 so that both the couple in front and the mountain landscape behind stay clear and sharp."
+          }
+        ],
+        "topFix": "Step onto the deck and crouch lower so the couple fills more of the frame and the empty foreground wood is reduced.",
+        "genreAdvice": "Step onto the deck and crouch lower so the couple fills more of the frame and the empty foreground wood is reduced.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 40,
+            "advice": "A large wooden deck takes up nearly the entire lower half of the frame, pushing the main figures small into the distanc."
+          },
+          {
+            "label": "Light",
+            "score": 70,
+            "advice": "Bright mid-afternoon sunlight clearly separates the couple's illuminated backs from the dark tones of the mountain behi."
+          }
+        ],
+        "horizonTiltDeg": 0,
+        "cropSuggestion": {
+          "x": 0.22,
+          "y": 0.08,
+          "width": 0.56,
+          "height": 0.42
+        },
+        "scene": {
+          "setting": "outdoor",
+          "light": "Direct, hard mid-afternoon sunlight overhead casting clear shadows.",
+          "timeOfDay": "Mid-afternoon",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.5,
+              "y": 0.55,
+              "weight": 0.35
+            },
+            {
+              "x": 0.5,
+              "y": 0.38,
+              "weight": 1
+            },
+            {
+              "x": 0.32,
+              "y": 0.14,
+              "weight": 0.4
+            },
+            {
+              "x": 0.2,
+              "y": 0.36,
+              "weight": 0.45
+            }
+          ],
+          "subject": {
+            "x": 0.42,
+            "y": 0.32,
+            "width": 0.16,
+            "height": 0.12
+          },
+          "light": {
+            "degrees": 8,
+            "note": "Hard afternoon sun from above. Their backs are bright against the mountain.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "horizon",
+            "thirds",
+            "light"
+          ],
+          "horizonY": 0.28
+        }
+      }
+    },
+    {
+      "id": "08",
+      "image": "/demo/08-logs.jpg",
+      "label": "Pile of logs",
+      "alt": "A large pile of cut logs in side light, with trees behind.",
+      "centered": false,
+      "exif": {
+        "aperture": "f/5.6",
+        "shutter": "1/500s",
+        "iso": "200",
+        "focalLength": "26mm",
+        "camera": "RICOH GR IIIx",
+        "lens": null
+      },
+      "capturedAt": "2024:08:26 17:45:10",
+      "describe": {
+        "attention": "Eye path: along the cut ends, from the lower left up to the right.",
+        "separation": "Subject: the pile of logs. The trees and road are the setting.",
+        "light": "Light: low sun from the left hits the round cut ends.",
+        "thirds": "Thirds: lines that split the photo into three. The top of the pile crosses them."
+      },
+      "spots": [
+        {
+          "label": "Ask logs",
+          "x": 0.62,
+          "y": 0.48,
+          "note": "Side light shows each round end. That pattern is the picture."
+        },
+        {
+          "label": "Ask edge",
+          "x": 0.92,
+          "y": 0.4,
+          "note": "The right edge cuts through the logs, so the pile feels unfinished."
+        }
+      ],
+      "critique": {
+        "promptVersion": "1.1.0",
+        "detectedGenre": "Still life",
+        "genreConfidence": 75,
+        "scores": {
+          "framing": 40,
+          "composition": 70,
+          "lighting": 75,
+          "exposure": 80
+        },
+        "categoryEvidence": {
+          "framing": "The right edge cuts off the largest logs mid-stack while the bottom left corner includes a distracting patch of asphalt road.",
+          "composition": "The repeating round ends of the timber logs form a strong diagonal line that sweeps from lower-left to upper-right across the tree line.",
+          "lighting": "Late afternoon sun strikes the cut faces from the side, bringing out the circular wood grain and deep shadows in the gaps.",
+          "exposure": "Tones are well balanced across the bright sunlit wood faces, the dark gaps between logs, and the sky without losing detail."
+        },
+        "overallScore": 66,
+        "model": "gemini-3.6-flash",
+        "opening": "The bright late-afternoon sun highlights the circular end grain of the stacked logs, creating a strong pattern of light and shadow across the timber pile.",
+        "intentReflection": "You wanted to capture objects, light, and framing; the side light effectively emphasizes the texture of the cut wood, but the tight frame cut on the right disrupts the object's overall shape.",
+        "works": [
+          {
+            "title": "Side light on log ends",
+            "observation": "Direct low sun hits the flat faces of the cut logs while leaving the inner gaps dark.",
+            "why": "This contrast separates each wooden circle from the stack, creating a crisp textured pattern.",
+            "howToImprove": "Keep shooting when the sun is low so the side light continues to carve out surface texture.",
+            "region": {
+              "x": 0.3,
+              "y": 0.32,
+              "width": 0.5,
+              "height": 0.4
+            },
+            "content": "Direct low sun hits the flat faces of the cut logs while leaving the inner gaps dark."
+          },
+          {
+            "title": "Diagonal line of timber",
+            "observation": "The top edge of the main timber stack rises diagonally from the middle left toward the upper right.",
+            "why": "This angled boundary leads the eye smoothly across the picture rather than leaving it stuck in one spot.",
+            "howToImprove": "Maintain this angled boundary against the dark background trees to preserve the sense of height.",
+            "region": {
+              "x": 0.04,
+              "y": 0.18,
+              "width": 0.96,
+              "height": 0.72
+            },
+            "content": "The top edge of the main timber stack rises diagonally from the middle left toward the upper right."
+          }
+        ],
+        "improve": [
+          {
+            "title": "Sliced edge on the right",
+            "observation": "The right border cuts through the middle of several large logs at the front of the pile.",
+            "why": "Cutting off the subject at the edge makes the framing feel accidental and incomplete.",
+            "howToImprove": "Step back or shift right so the end of the log stack sits cleanly inside the frame.",
+            "region": {
+              "x": 0.78,
+              "y": 0.2,
+              "width": 0.22,
+              "height": 0.68
+            },
+            "content": "The right border cuts through the middle of several large logs at the front of the pile."
+          },
+          {
+            "title": "Asphalt at the bottom",
+            "observation": "A small strip of grey road appears along the bottom left corner.",
+            "why": "The flat asphalt draws attention away from the natural textures of wood and forest.",
+            "howToImprove": "Tilt the camera up slightly to keep the bottom border focused entirely on the wood.",
+            "region": {
+              "x": 0.04,
+              "y": 0.18,
+              "width": 0.96,
+              "height": 0.72
+            },
+            "content": "A small strip of grey road appears along the bottom left corner."
+          }
+        ],
+        "reshoot": [
+          {
+            "title": "Where to stand",
+            "observation": "Take three steps back and shift slightly to the right to see where the log pile ends.",
+            "why": "Step back and move slightly right so the end of the timber stack finishes inside the frame instead of getting sliced by the edge.",
+            "howToImprove": "Take three steps back and shift slightly to the right to see where the log pile ends.",
+            "region": {
+              "x": 0.02,
+              "y": 0.06,
+              "width": 0.96,
+              "height": 0.8
+            },
+            "content": "Take three steps back and shift slightly to the right to see where the log pile ends."
+          }
+        ],
+        "reshootSteps": [
+          {
+            "title": "Where to stand",
+            "detail": "Take three steps back and shift slightly to the right to see where the log pile ends."
+          },
+          {
+            "title": "When to press the shutter",
+            "detail": "Wait for a moment when the light hits the front faces evenly without shadows from passing clouds."
+          },
+          {
+            "title": "What the light should be doing",
+            "detail": "Keep this late-afternoon angle where low sun strikes the cut ends from the side."
+          },
+          {
+            "title": "How to frame the edges",
+            "detail": "Aim slightly higher to cut out the grey road at the bottom while keeping the top of the stack against the trees."
+          },
+          {
+            "title": "Camera settings",
+            "detail": "Keep your aperture at f/5.6 (the lens opening size) so the entire depth of the timber pile stays crisp."
+          }
+        ],
+        "topFix": "Step back and move slightly right so the end of the timber stack finishes inside the frame instead of getting sliced by the edge.",
+        "genreAdvice": "Step back and move slightly right so the end of the timber stack finishes inside the frame instead of getting sliced by the edge.",
+        "genreMetrics": [
+          {
+            "label": "Framing",
+            "score": 40,
+            "advice": "The right edge cuts off the largest logs mid-stack while the bottom left corner includes a distracting patch of asphalt."
+          },
+          {
+            "label": "Light",
+            "score": 75,
+            "advice": "Late afternoon sun strikes the cut faces from the side, bringing out the circular wood grain and deep shadows in the ga."
+          }
+        ],
+        "horizonTiltDeg": null,
+        "cropSuggestion": {
+          "x": 0.02,
+          "y": 0.06,
+          "width": 0.96,
+          "height": 0.8
+        },
+        "scene": {
+          "setting": "outdoor",
+          "light": "direct late-afternoon side light",
+          "timeOfDay": "late afternoon",
+          "placeNote": null
+        },
+        "glossary": [],
+        "seeing": {
+          "attention": [
+            {
+              "x": 0.18,
+              "y": 0.7,
+              "weight": 0.4
+            },
+            {
+              "x": 0.42,
+              "y": 0.52,
+              "weight": 0.75
+            },
+            {
+              "x": 0.66,
+              "y": 0.4,
+              "weight": 1
+            },
+            {
+              "x": 0.88,
+              "y": 0.28,
+              "weight": 0.55
+            }
+          ],
+          "subject": {
+            "x": 0.04,
+            "y": 0.18,
+            "width": 0.96,
+            "height": 0.72
+          },
+          "light": {
+            "degrees": 250,
+            "note": "Late day sun from the left. The cut ends are bright and the gaps are dark.",
+            "confidence": 0.72
+          },
+          "instruments": [
+            "attention",
+            "separation",
+            "light",
+            "thirds"
+          ],
+          "horizonY": null
+        }
+      }
+    }
+  ]
+}

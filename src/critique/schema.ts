@@ -117,6 +117,7 @@ export const modelCritiqueSchema = z.object({
         confidence: z.number().min(0).max(1),
       }),
       instruments: z.array(z.enum(["attention", "separation", "eye-line", "gaze", "thirds", "horizon", "light", "crop"])).max(6).optional(),
+      horizonY: z.number().min(0).max(1).nullable().optional(),
     })
     .optional(),
 });

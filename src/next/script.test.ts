@@ -16,7 +16,7 @@ test("the sample critique stays inside the frame", () => {
     assert.ok(region.y + region.height <= 1.01);
   }
   assert.equal(SAMPLE_CRITIQUE.promptVersion, "1.1.0");
-  assert.match(SAMPLE_CRITIQUE.topFix, /eyes/i);
+  assert.match(SAMPLE_CRITIQUE.topFix, /grass|lower|camera/i);
 });
 
 test("a portrait is given eyes and a crop, a landscape a horizon", () => {
@@ -32,9 +32,9 @@ test("follow-ups stay on one thought", () => {
   const why = beatFor(SAMPLE_CRITIQUE, "why", 0, null, null);
   const show = beatFor(SAMPLE_CRITIQUE, "show", 0, null, null);
   const reshoot = beatFor(SAMPLE_CRITIQUE, "reshoot", 0, null, null);
-  assert.match(why.text, /back leg|edge/i);
+  assert.match(why.text, /grass|edge/i);
   assert.equal(show.mark, "dim");
-  assert.match(reshoot.text, /Kneel|lower|lens/i);
+  assert.match(reshoot.text, /lens|grass|collar/i);
   assert.equal(patternFromHistory(3, 3)?.includes("third"), true);
 });
 

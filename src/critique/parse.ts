@@ -96,6 +96,7 @@ export function toCritique(model: ModelCritique, modelName = ""): Critique {
             confidence: model.seeing.light.confidence,
           },
           instruments: model.seeing.instruments,
+          horizonY: model.seeing.horizonY ?? null,
         }
       : undefined,
   };

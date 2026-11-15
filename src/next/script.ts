@@ -1,4 +1,6 @@
-import type { Critique, Genre, InstrumentId, Region, Seeing } from "../critique/types";
+import type { Critique, Genre, InstrumentId, Region } from "../critique/types";
+import { copy } from "../copy/strings";
+import { SAMPLES, VIZSLA, type SamplePhoto } from "./samples";
 
 export interface Beat {
   id: string;
@@ -8,203 +10,121 @@ export interface Beat {
   suggestions: Array<{ label: string; to: string }>;
 }
 
-const leadRegion: Region = { x: 0.0, y: 0.46, width: 0.24, height: 0.34 };
-const dogRegion: Region = { x: 0.02, y: 0.24, width: 0.92, height: 0.58 };
-const eyeRegion: Region = { x: 0.38, y: 0.33, width: 0.26, height: 0.1 };
+export const SAMPLE_CRITIQUE: Critique = VIZSLA.critique;
+export const SAMPLE_IMAGE = VIZSLA.image;
+export const SAMPLE_MEMORY = `${copy.beats.habit} ${copy.beats.habitTry}`;
 
-export const SAMPLE_CRITIQUE: Critique = {
-  promptVersion: "1.1.0",
-  detectedGenre: "Portrait",
-  genreConfidence: 70,
-  scores: { framing: 50, composition: 50, lighting: 50, exposure: 60 },
-  categoryEvidence: {
-    framing: "The left edge cuts the dog's back leg, and empty grass sits above the head.",
-    composition: "The eyes land in the middle, with little else arranging the frame.",
-    lighting: "Evening shade is even and flat, with no bright catch in the eyes.",
-    exposure: "The coat and grass are readable, without blown highlights.",
-  },
-  overallScore: 53,
-  model: "gemini-3.6-flash",
-  opening: "The warm brown coat and the straight look in the eyes hold against the muted grass.",
-  intentReflection:
-    "You wanted a moment of looking: a subject, the light, the frame. The dog meeting the lens is that moment. The left edge cuts the back leg, and the empty grass above lets the head float.",
-  works: [
-    {
-      title: "The look",
-      observation: "The dog looks straight into the lens, tongue relaxed.",
-      why: "A direct look is the moment. Everything else is setting.",
-      howToImprove: "Keep that look. Change the height, not the timing.",
-      region: eyeRegion,
-      content: "The dog looks straight into the lens.",
-    },
-  ],
-  improve: [
-    {
-      title: "The left edge",
-      observation: "The back leg is sliced by the left edge.",
-      why: "The body feels unfinished, so the look has less weight.",
-      howToImprove: "Leave a little grass to the left of the body.",
-      region: leadRegion,
-      content: "The back leg is sliced by the left edge.",
-    },
-  ],
-  reshoot: [
-    {
-      title: "Get lower",
-      observation: "The camera looks slightly down on the dog.",
-      why: "Eye level makes the look feel shared, not observed from above.",
-      howToImprove: "Kneel so the lens meets the eyes.",
-      region: eyeRegion,
-      content: "Kneel so the lens meets the eyes.",
-    },
-  ],
-  reshootSteps: [
-    { title: "Get lower", detail: "Kneel or lie in the grass so the lens is level with the eyes, not looking down." },
-    { title: "Leave the body in", detail: "Back up a little so the back leg is not cut by the left edge." },
-    { title: "A little direction in the light", detail: "Put the brighter sky just behind your shoulder, so a small light appears in the eyes." },
-    { title: "Wait for the look", detail: "Press the shutter when the head turns toward you and the mouth is still relaxed." },
-  ],
-  topFix: "Get the lens down to the eyes, and leave a little room on the left so the body stays whole.",
-  genreAdvice: "Treat the dog as a portrait: the eyes are the picture.",
-  genreMetrics: [
-    { label: "The look", score: 74, advice: "The eyes meet the lens." },
-    { label: "The body in frame", score: 42, advice: "The back leg is cut." },
-  ],
-  horizonTiltDeg: null,
-  cropSuggestion: { x: 0.0, y: 0.16, width: 0.96, height: 0.72 },
-  scene: { setting: "outdoor", light: "Flat evening shade", timeOfDay: "Dusk", placeNote: null },
-  glossary: [],
-  seeing: {
-    attention: [
-      { x: 0.46, y: 0.2, weight: 0.2 },
-      { x: 0.47, y: 0.38, weight: 0.9 },
-      { x: 0.54, y: 0.38, weight: 1 },
-      { x: 0.5, y: 0.43, weight: 0.65 },
-      { x: 0.06, y: 0.62, weight: 0.35 },
-    ],
-    subject: { x: 0.02, y: 0.24, width: 0.92, height: 0.58 },
-    light: { degrees: 12, note: "Flat light from the front. No bright spot in the eyes.", confidence: 0.72 },
-    instruments: ["attention", "separation", "eye-line", "light", "crop"],
-  },
-};
-
-export const SAMPLE_IMAGE = "/demo/vizsla.jpg";
-
-const PORTRAIT_LIKE = new Set<Genre>(["Portrait", "Pet", "People", "Wildlife"]);
+const PORTRAIT_LIKE = new Set<Genre>(["Portrait", "Pet", "Wildlife"]);
+const PEOPLE = new Set<Genre>(["People"]);
 const LAND_LIKE = new Set<Genre>(["Landscape", "Nature"]);
+const STREET = new Set<Genre>(["Street"]);
+const ARCHITECTURE = new Set<Genre>(["Architecture"]);
 
 export function instrumentsFor(critique: Critique): InstrumentId[] {
   const chosen = critique.seeing?.instruments?.filter(Boolean);
   if (chosen && chosen.length > 0) return chosen.slice(0, 5);
   if (LAND_LIKE.has(critique.detectedGenre)) return ["attention", "horizon", "thirds", "light"];
-  if (PORTRAIT_LIKE.has(critique.detectedGenre)) return ["attention", "separation", "eye-line", "light", "crop"];
+  if (PORTRAIT_LIKE.has(critique.detectedGenre) || PEOPLE.has(critique.detectedGenre)) {
+    return ["attention", "separation", "eye-line", "light", "crop"];
+  }
+  if (STREET.has(critique.detectedGenre)) return ["attention", "thirds", "light", "separation"];
+  if (ARCHITECTURE.has(critique.detectedGenre)) return ["attention", "thirds", "light", "crop"];
   return ["attention", "separation", "thirds", "crop"];
 }
 
 export function instrumentCaption(critique: Critique, instrument: InstrumentId, disagreed: boolean): { text: string; trust: string } {
-  if (disagreed && instrument === "eye-line") {
-    return { text: "Noted. I'll read that height as a choice, not a miss.", trust: "Your call. Taste." };
+  if (disagreed && (instrument === "eye-line" || instrument === "thirds")) {
+    return { text: copy.trust.eyeLineNoted, trust: copy.trust.eyeLine };
   }
   if (instrument === "attention") {
-    return { text: critique.opening, trust: "Where the eye travels. Fairly sure." };
+    return { text: critique.opening, trust: copy.trust.attention };
   }
   if (instrument === "separation") {
-    return { text: "The dog is the picture. The grass is only the setting.", trust: "Fact: one subject, one ground." };
+    return { text: copy.beats.separation, trust: copy.trust.separation };
   }
   if (instrument === "eye-line") {
-    return { text: critique.topFix, trust: "Taste, not a rule." };
+    return { text: critique.topFix, trust: copy.trust.eyeLine };
   }
   if (instrument === "light") {
     const note = critique.seeing?.light.note ?? critique.scene.light;
     const confidence = critique.seeing?.light.confidence ?? 0.5;
-    const sure = confidence >= 0.65 ? "I'm fairly sure." : "I'm guessing.";
-    return { text: note, trust: `${sure} Fact: the light, not a verdict.` };
+    return { text: note, trust: confidence >= 0.65 ? copy.trust.lightSure : copy.trust.lightGuess };
   }
   if (instrument === "horizon") {
     const tilt = critique.horizonTiltDeg;
-    if (tilt == null) return { text: "I can't see a horizon worth measuring.", trust: "I'd rather say nothing than invent a tilt." };
-    return { text: `The horizon tilts about ${Math.abs(tilt).toFixed(1)}°.`, trust: "Fact, if the line is really the horizon." };
+    if (tilt == null) return { text: copy.trust.horizonNone, trust: copy.trust.horizonNone };
+    if (tilt === 0) return { text: copy.trust.horizonLevel, trust: copy.trust.horizonFact };
+    return { text: `The horizon tilts about ${Math.abs(tilt).toFixed(1)} degrees.`, trust: copy.trust.horizonFact };
   }
   if (instrument === "thirds") {
-    return { text: "The eyes sit near the centre. Off to one side, they would lead.", trust: "Taste, not a rule." };
+    return { text: critique.improve[0]?.observation ?? critique.opening, trust: copy.trust.thirds };
   }
   if (instrument === "gaze") {
-    return { text: critique.works[0]?.why ?? critique.opening, trust: "Taste. The look is the moment." };
+    return { text: critique.works[0]?.why ?? critique.opening, trust: copy.trust.gaze };
   }
-  return { text: "Drag the frame. This is the part worth keeping.", trust: "A suggestion. You can move it." };
+  return { text: copy.beats.cropHint, trust: copy.trust.crop };
 }
 
-export function nextAction(instrument: InstrumentId): { label: string; instrument: InstrumentId | "field" } {
-  if (instrument === "attention") return { label: "Look along the eyes", instrument: "eye-line" };
-  if (instrument === "eye-line" || instrument === "separation") return { label: "Try this crop", instrument: "crop" };
-  if (instrument === "light" || instrument === "horizon" || instrument === "thirds") return { label: "Field card for the next shoot", instrument: "field" };
-  return { label: "Field card for the next shoot", instrument: "field" };
+const NEXT_LABEL: Record<InstrumentId, string> = {
+  attention: copy.actions.eyePath,
+  separation: copy.actions.subject,
+  "eye-line": copy.actions.eyeLine,
+  gaze: copy.actions.gaze,
+  thirds: copy.actions.thirds,
+  horizon: copy.actions.horizon,
+  light: copy.actions.light,
+  crop: copy.actions.crop,
+};
+
+export function nextAction(critique: Critique, instrument: InstrumentId): { label: string; instrument: InstrumentId | "notes" } {
+  const list = instrumentsFor(critique);
+  const index = list.indexOf(instrument);
+  const next = index >= 0 ? list[index + 1] : list[0];
+  if (next) return { label: NEXT_LABEL[next], instrument: next };
+  return { label: copy.actions.notes, instrument: "notes" };
 }
 
 export function noteForTap(critique: Critique, x: number, y: number): string {
-  const regions = [...critique.improve, ...critique.works, ...critique.reshoot]
-    .map((point) => point.region)
-    .filter((region): region is Region => Boolean(region));
-  const hit = regions.find((region) => x >= region.x && x <= region.x + region.width && y >= region.y && y <= region.y + region.height);
-  if (hit) {
-    const point = [...critique.improve, ...critique.works].find((item) => item.region === hit);
-    return point ? `${point.observation} ${point.why}` : critique.topFix;
-  }
-  if (y < 0.28) return "This upper stretch is quiet. The picture isn't happening here.";
-  if (x < 0.18) return "The left edge is where the body gets cut. That's the part to give room.";
-  return "The eye doesn't stop here. It moves toward the face.";
+  const points = [...critique.improve, ...critique.works, ...critique.reshoot];
+  const hit = points.find((point) => {
+    const region = point.region;
+    if (!region) return false;
+    return x >= region.x && x <= region.x + region.width && y >= region.y && y <= region.y + region.height;
+  });
+  if (hit) return `${hit.observation} ${hit.why}`;
+  if (y < 0.28) return copy.beats.quietTop;
+  if (x < 0.18) return copy.beats.quietLeft;
+  return copy.beats.quietElse;
 }
 
-export const SAMPLE_MEMORY =
-  "Third time the subject sits in the middle of the frame. The knight, the statue, and now the dog. Want to try putting the eyes off to one side?";
-
-export function openingBeat(): Beat {
-  return {
-    id: "opening",
-    text: `${SAMPLE_CRITIQUE.opening} What were you hoping this one would hold?`,
-    mark: "region",
-    region: eyeRegion,
-    suggestions: [{ label: "Just keep going", to: "lead" }],
-  };
-}
-
-export function leadBeat(critique: Critique): Beat {
-  const point = critique.improve[0];
-  return {
-    id: "lead",
-    text: critique.topFix,
-    mark: "region",
-    region: point?.region ?? null,
-    suggestions: [
-      { label: "Why?", to: "why" },
-      { label: "Show me", to: "show" },
-      { label: "How would I reshoot it?", to: "reshoot" },
-      { label: "What's working?", to: "working" },
-    ],
-  };
+export function describeSeeing(sample: SamplePhoto | null, instrument: InstrumentId): string {
+  return sample?.describe[instrument] ?? copy.terms[instrument] ?? "";
 }
 
 export function beatFor(critique: Critique, id: string, step: number, said: string | null, memory: string | null): Beat {
+  const lead = critique.improve[0]?.region ?? critique.seeing?.subject ?? null;
   if (id === "opening") {
     return {
       id: "opening",
-      text: `${critique.opening} What were you hoping this one would hold?`,
+      text: `${critique.opening} ${copy.beats.hope}`,
       mark: "region",
       region: critique.works[0]?.region ?? null,
-      suggestions: [{ label: "Just keep going", to: "lead" }],
+      suggestions: [{ label: copy.mentor.continue, to: "lead" }],
     };
   }
   if (id === "intent") {
-    const aim = said?.trim() || "that feeling";
+    const aim = said?.trim();
     const reflection = critique.intentReflection
       ? critique.intentReflection
-      : `You wanted ${aim}. What helps is already in the picture. What gets in the way is this: ${critique.topFix}`;
+      : aim
+        ? `You wanted ${aim}. What gets in the way is this: ${critique.topFix}`
+        : critique.topFix;
     return {
       id: "intent",
       text: reflection,
       mark: "region",
-      region: critique.improve[0]?.region ?? null,
-      suggestions: [{ label: "Go on", to: "lead" }],
+      region: lead,
+      suggestions: [{ label: copy.mentor.continue, to: "lead" }],
     };
   }
   if (id === "why") {
@@ -215,26 +135,26 @@ export function beatFor(critique: Critique, id: string, step: number, said: stri
       mark: "region",
       region: point?.region ?? null,
       suggestions: [
-        { label: "Show me", to: "show" },
-        { label: "How would I reshoot it?", to: "reshoot" },
+        { label: copy.replies.show, to: "show" },
+        { label: copy.replies.again, to: "reshoot" },
       ],
     };
   }
   if (id === "show") {
     return {
       id: "show",
-      text: "The rest can fall quiet. This is the part the picture is actually about.",
+      text: copy.beats.show,
       mark: "dim",
-      region: critique.works[0]?.region ? dogRegion : critique.improve[0]?.region ?? dogRegion,
+      region: critique.seeing?.subject ?? critique.works[0]?.region ?? null,
       suggestions: [
-        { label: "How would I reshoot it?", to: "reshoot" },
-        { label: "What's working?", to: "working" },
+        { label: copy.replies.again, to: "reshoot" },
+        { label: copy.replies.works, to: "working" },
       ],
     };
   }
   if (id === "reshoot") {
     const steps = critique.reshootSteps;
-    const current = steps[Math.min(step, steps.length - 1)];
+    const current = steps[Math.min(step, Math.max(steps.length - 1, 0))];
     const more = step < steps.length - 1;
     return {
       id: "reshoot",
@@ -242,8 +162,8 @@ export function beatFor(critique: Critique, id: string, step: number, said: stri
       mark: step === 0 ? "line" : "crop",
       region: critique.cropSuggestion,
       suggestions: more
-        ? [{ label: "Next step", to: "reshoot" }, { label: "Back to the picture", to: "lead" }]
-        : [{ label: "Back to the picture", to: "lead" }, { label: "What's working?", to: "working" }],
+        ? [{ label: copy.replies.next, to: "reshoot" }, { label: copy.back, to: "lead" }]
+        : [{ label: copy.back, to: "lead" }, { label: copy.replies.works, to: "working" }],
     };
   }
   if (id === "working") {
@@ -254,60 +174,71 @@ export function beatFor(critique: Critique, id: string, step: number, said: stri
       mark: "region",
       region: point?.region ?? null,
       suggestions: [
-        { label: "Why the rest struggles", to: "why" },
-        { label: "How would I reshoot it?", to: "reshoot" },
+        { label: copy.replies.why, to: "why" },
+        { label: copy.replies.again, to: "reshoot" },
       ],
     };
   }
   if (id === "score") {
-    const s = critique.scores;
+    const scores = critique.scores;
     return {
       id: "score",
-      text: `${critique.overallScore} out of 100. Framing ${s.framing}, composition ${s.composition}, light ${s.lighting}, exposure ${s.exposure}. The number is the least interesting part.`,
+      text: `${critique.overallScore} out of 100. Framing ${scores.framing}, composition ${scores.composition}, light ${scores.lighting}, exposure ${scores.exposure}. ${copy.beats.scoreLead}`,
       mark: "none",
       region: null,
-      suggestions: [{ label: "Back to the picture", to: "lead" }],
+      suggestions: [{ label: copy.back, to: "lead" }],
     };
   }
   if (id === "memory") {
     return {
       id: "memory",
-      text: memory || "I don't have enough of your pictures yet to see a pattern.",
+      text: memory || copy.beats.noPattern,
       mark: "none",
       region: null,
-      suggestions: [{ label: "Try it on this one", to: "reshoot" }, { label: "Back to the picture", to: "lead" }],
+      suggestions: [{ label: copy.replies.again, to: "reshoot" }, { label: copy.back, to: "lead" }],
     };
   }
   if (id === "place-ask") {
     return {
       id: "place-ask",
-      text: "This frame remembers where it was made. Want me to factor that in, only for the light? I won't show the place.",
+      text: copy.beats.placeAsk,
       mark: "none",
       region: null,
       suggestions: [
-        { label: "Yes, just the light", to: "place-yes" },
-        { label: "Leave the place out", to: "lead" },
+        { label: copy.beats.usePlace, to: "place-yes" },
+        { label: copy.beats.skipPlace, to: "lead" },
       ],
     };
   }
   if (id === "place-yes") {
     return {
       id: "place-yes",
-      text: "All right. I'll use the place only to talk about the light, and I won't name it. On this sitting I'll stay with what I can see.",
+      text: copy.beats.placeYes,
       mark: "none",
       region: null,
-      suggestions: [{ label: "Go on", to: "lead" }],
+      suggestions: [{ label: copy.mentor.continue, to: "lead" }],
     };
   }
-  return leadBeat(critique);
+  return {
+    id: "lead",
+    text: critique.topFix,
+    mark: "region",
+    region: lead,
+    suggestions: [
+      { label: copy.replies.why, to: "why" },
+      { label: copy.replies.show, to: "show" },
+      { label: copy.replies.again, to: "reshoot" },
+      { label: copy.replies.works, to: "working" },
+    ],
+  };
 }
 
 export function patternFromHistory(centeredCount: number, total: number): string | null {
   if (total >= 3 && centeredCount >= 3) {
-    return `This is the ${ordinal(centeredCount)} time the subject sits near the middle. Want to try setting the eyes off to one side?`;
+    return `This is the ${ordinal(centeredCount)} time the subject is in the middle. Try moving it to one side.`;
   }
   if (total >= 4) {
-    return `You've brought me ${total} pictures. The habit I keep seeing is worth one experiment on the next frame.`;
+    return `You have brought ${total} photos. One habit is worth a small change on the next photo.`;
   }
   return null;
 }
@@ -317,4 +248,9 @@ function ordinal(n: number): string {
   if (n === 4) return "fourth";
   if (n === 5) return "fifth";
   return `${n}th`;
+}
+
+export function sampleMemory(hasCenterHabit: boolean): string | null {
+  if (!hasCenterHabit) return null;
+  return SAMPLE_MEMORY;
 }

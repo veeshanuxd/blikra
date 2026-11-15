@@ -99,6 +99,8 @@ export interface Seeing {
   subject: Region;
   light: { degrees: number; note: string; confidence: number };
   instruments?: InstrumentId[];
+  /** 0 to 1. Where a horizon line sits. Omitted when there is no horizon. */
+  horizonY?: number | null;
 }
 
 export interface CategoryScores {

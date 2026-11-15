@@ -24,8 +24,12 @@ export function SeeingLayer({
   const eyeY = eye ? (eye.y + eye.height / 2) * 100 : 42;
   const light = seeing?.light.degrees ?? 20;
   const radians = ((light - 90) * Math.PI) / 180;
-  const lx = 50 + Math.cos(radians) * 28;
-  const ly = 22 + Math.sin(radians) * 10;
+  const targetX = (subject.x + subject.width / 2) * 100;
+  const targetY = (subject.y + subject.height / 2) * 100;
+  const reach = 36;
+  const lx = Math.min(96, Math.max(4, targetX + Math.cos(radians) * reach));
+  const ly = Math.min(96, Math.max(4, targetY + Math.sin(radians) * reach));
+  const horizonY = (seeing?.horizonY ?? 0.5) * 100;
 
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -60,11 +64,11 @@ export function SeeingLayer({
         </g>
       )}
       {instrument === "horizon" && (
-        <line className="bn-draw" x1="0" y1={50 + (critique.horizonTiltDeg ?? 0)} x2="100" y2={50 - (critique.horizonTiltDeg ?? 0)} stroke="rgba(255,250,244,0.9)" strokeWidth="0.45" vectorEffect="non-scaling-stroke" />
+        <line className="bn-draw" x1="0" y1={horizonY + (critique.horizonTiltDeg ?? 0)} x2="100" y2={horizonY - (critique.horizonTiltDeg ?? 0)} stroke="rgba(255,250,244,0.9)" strokeWidth="0.45" vectorEffect="non-scaling-stroke" />
       )}
       {instrument === "light" && (
         <g stroke="rgba(255,250,244,0.9)" fill="none" strokeWidth="0.6" vectorEffect="non-scaling-stroke">
-          <line className="bn-draw" x1={lx} y1={ly} x2="50" y2="46" />
+          <line className="bn-draw" x1={lx} y1={ly} x2={targetX} y2={targetY} />
           <circle cx={lx} cy={ly} r="1.6" fill="rgba(255,250,244,0.9)" />
         </g>
       )}

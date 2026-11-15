@@ -10,6 +10,9 @@ export interface StoredCritique {
   experienceLevel: ExperienceLevel;
   intent: string | null;
   result: Critique;
+  /** True for the built-in sample sittings. Real photos omit this. */
+  sample?: boolean;
+  sampleLabel?: string;
 }
 
 const DB_NAME = "blikra";
@@ -49,6 +52,33 @@ export async function saveCritique(record: StoredCritique): Promise<void> {
     const request = db.transaction(STORE, "readwrite").objectStore(STORE).put(record);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
+  });
+}
+
+export async function clearHistory(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const request = db.transaction(STORE, "readwrite").objectStore(STORE).clear();
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function deleteCritiques(ids: string[]): Promise<void> {
+  if (typeof indexedDB === "undefined" || ids.length === 0) return;
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const store = db.transaction(STORE, "readwrite").objectStore(STORE);
+    let left = ids.length;
+    for (const id of ids) {
+      const request = store.delete(id);
+      request.onsuccess = () => {
+        left -= 1;
+        if (left === 0) resolve();
+      };
+      request.onerror = () => reject(request.error);
+    }
   });
 }
 
