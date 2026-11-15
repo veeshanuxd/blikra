@@ -187,6 +187,10 @@
   transition: height 280ms ease;
 }
 
+.blikra-next .bn-stage.is-try {
+  height: 26dvh;
+}
+
 .blikra-next .bn-stage.is-compact {
   height: 25dvh;
 }
@@ -206,8 +210,10 @@
 
 .blikra-next .bn-pad {
   display: grid;
-  grid-template-columns: 48px 48px;
+  grid-template-columns: 48px 48px 48px;
+  grid-template-rows: 48px 48px 48px;
   gap: 8px;
+  width: calc(48px * 3 + 16px);
 }
 
 .blikra-next .bn-pad button {
@@ -216,7 +222,22 @@
   min-width: 48px;
   min-height: 48px;
   padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 16%, transparent);
+  color: inherit;
+  display: grid;
+  place-items: center;
 }
+
+.blikra-next .bn-pad button:disabled {
+  opacity: 0.35;
+}
+
+.blikra-next .bn-pad .is-up { grid-column: 2; grid-row: 1; }
+.blikra-next .bn-pad .is-left { grid-column: 1; grid-row: 2; }
+.blikra-next .bn-pad .is-right { grid-column: 3; grid-row: 2; }
+.blikra-next .bn-pad .is-down { grid-column: 2; grid-row: 3; }
 
 .blikra-next .bn-text {
   min-height: 48px;

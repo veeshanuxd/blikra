@@ -116,7 +116,7 @@ export function SittingView({
 
   return (
     <div className="bn-sitting">
-      <div className={`bn-stage${compact ? " is-compact" : ""}`}>
+      <div className={`bn-stage${compact ? " is-compact" : ""}${step?.kind === "try" ? " is-try" : ""}`}>
         <div ref={stageRef} className="relative h-full w-full">
           {fit.width > 0 && (
             <button
@@ -182,7 +182,7 @@ export function SittingView({
               <p className="bn-callout mt-3 text-base leading-relaxed">{copy.beats.habit}</p>
             )}
             {step.kind === "try" && step.instrument === "crop" && (
-              <div className="mt-4 flex flex-col items-start gap-3">
+              <div className="mt-4 flex flex-col gap-3">
                 <button
                   type="button"
                   className={comparing ? "bn-btn bn-btn-primary w-full" : "bn-btn bn-btn-tonal w-full"}
@@ -191,20 +191,36 @@ export function SittingView({
                 >
                   {comparing ? copy.tools.compareOn : copy.tools.compare}
                 </button>
-                <div className="flex items-end gap-4">
+                <div className="flex flex-col items-center gap-1">
                   <div className="bn-pad" role="group" aria-label="Move the frame">
-                    <button type="button" className="bn-icon" aria-label={copy.tools.up} onClick={() => setCrop((c) => ({ ...c, y: Math.max(0, c.y - 0.04) }))}>
-                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 5 L6 12 H16 Z" fill="currentColor" /></svg>
-                    </button>
-                    <button type="button" className="bn-icon" aria-label={copy.tools.right} onClick={() => setCrop((c) => ({ ...c, x: Math.min(0.6, c.x + 0.04) }))}>
-                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M17 11 L10 6 V16 Z" fill="currentColor" /></svg>
-                    </button>
-                    <button type="button" className="bn-icon" aria-label={copy.tools.left} onClick={() => setCrop((c) => ({ ...c, x: Math.max(0, c.x - 0.04) }))}>
-                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 11 L12 6 V16 Z" fill="currentColor" /></svg>
-                    </button>
-                    <button type="button" className="bn-icon" aria-label={copy.tools.down} onClick={() => setCrop((c) => ({ ...c, y: Math.min(0.6, c.y + 0.04) }))}>
-                      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 17 L6 10 H16 Z" fill="currentColor" /></svg>
-                    </button>
+                    {(
+                      [
+                        ["is-up", copy.tools.up, 0, -0.04, crop.y <= 0.001],
+                        ["is-left", copy.tools.left, -0.04, 0, crop.x <= 0.001],
+                        ["is-right", copy.tools.right, 0.04, 0, crop.x >= Math.max(0, 1 - crop.width) - 0.001],
+                        ["is-down", copy.tools.down, 0, 0.04, crop.y >= Math.max(0, 1 - crop.height) - 0.001],
+                      ] as const
+                    ).map(([place, label, dx, dy, ended]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className={`bn-icon ${place}`}
+                        aria-label={ended ? `${label}. ${copy.tools.endOfFrame}` : label}
+                        disabled={ended}
+                        onClick={() => setCrop((current) => ({
+                          ...current,
+                          x: Math.min(Math.max(0, 1 - current.width), Math.max(0, current.x + dx)),
+                          y: Math.min(Math.max(0, 1 - current.height), Math.max(0, current.y + dy)),
+                        }))}
+                      >
+                        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                          {place === "is-up" && <path d="M11 5 L6 12 H16 Z" fill="currentColor" />}
+                          {place === "is-right" && <path d="M17 11 L10 6 V16 Z" fill="currentColor" />}
+                          {place === "is-left" && <path d="M5 11 L12 6 V16 Z" fill="currentColor" />}
+                          {place === "is-down" && <path d="M11 17 L6 10 H16 Z" fill="currentColor" />}
+                        </svg>
+                      </button>
+                    ))}
                   </div>
                   <button type="button" className="bn-text" onClick={() => critique?.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
                 </div>

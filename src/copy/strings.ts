@@ -56,6 +56,7 @@ export const copy = {
     right: "Move right",
     up: "Move up",
     down: "Move down",
+    endOfFrame: "End of the frame",
     tighten: "Tighten crop",
     tightenOn: "Crop tightened",
     brighten: "Brighten eyes",
