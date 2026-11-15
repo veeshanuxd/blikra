@@ -662,6 +662,9 @@ function MainApp() {
                 </h1>
               </div>
               <div className="flex items-center space-x-2">
+                <a href="/next" className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground px-1">
+                  Next
+                </a>
                 <ThemeToggle />
                 <Button variant="ghost" size="icon" className="w-9 h-9 bg-white/5 border border-white/5 hover:bg-white/10" onClick={() => navigate('settings')}>
                   <Settings className="h-4 w-4 text-foreground" />
@@ -2373,7 +2376,10 @@ function MainApp() {
               </div>
 
               {/* App info footer */}
-              <div className="text-center py-4 space-y-1">
+              <div className="text-center py-4 space-y-2">
+                <a href="/next" className="block text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                  Try the quieter sitting
+                </a>
                 <p className="text-xs text-muted-foreground">Blikra</p>
                 <p className="text-xs text-muted-foreground/60">AI-Powered Photography Coach</p>
               </div>
