@@ -98,6 +98,27 @@ export const modelCritiqueSchema = z.object({
       }),
     )
     .max(12),
+  seeing: z
+    .object({
+      attention: z.array(z.object({
+        x: z.number().min(0).max(1),
+        y: z.number().min(0).max(1),
+        weight: z.number().min(0).max(1),
+      })).min(2).max(8),
+      subject: z.object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number(),
+        height: z.number(),
+      }),
+      light: z.object({
+        degrees: z.number().min(0).max(360),
+        note: z.string().trim().min(2).max(160),
+        confidence: z.number().min(0).max(1),
+      }),
+      instruments: z.array(z.enum(["attention", "separation", "eye-line", "gaze", "thirds", "horizon", "light", "crop"])).max(6).optional(),
+    })
+    .optional(),
 });
 
 export type ModelCritique = z.infer<typeof modelCritiqueSchema>;

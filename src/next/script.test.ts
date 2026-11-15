@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { paletteFromPixels } from "./palette";
-import { SAMPLE_CRITIQUE, beatFor, patternFromHistory } from "./script";
+import { SAMPLE_CRITIQUE, beatFor, instrumentsFor, patternFromHistory } from "./script";
 
 test("the sample critique stays inside the frame", () => {
   const regions = [
@@ -19,6 +19,15 @@ test("the sample critique stays inside the frame", () => {
   assert.match(SAMPLE_CRITIQUE.topFix, /eyes/i);
 });
 
+test("a portrait is given eyes and a crop, a landscape a horizon", () => {
+  const portrait = instrumentsFor(SAMPLE_CRITIQUE);
+  assert.equal(portrait[0], "attention");
+  assert.ok(portrait.includes("eye-line"));
+  assert.equal(portrait.includes("horizon"), false);
+  const land = instrumentsFor({ ...SAMPLE_CRITIQUE, detectedGenre: "Landscape", seeing: undefined });
+  assert.ok(land.includes("horizon"));
+  assert.ok(land.includes("thirds"));
+});
 test("follow-ups stay on one thought", () => {
   const why = beatFor(SAMPLE_CRITIQUE, "why", 0, null, null);
   const show = beatFor(SAMPLE_CRITIQUE, "show", 0, null, null);

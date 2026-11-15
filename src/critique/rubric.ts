@@ -109,6 +109,7 @@ export function buildSystemPrompt(level: ExperienceLevel): string {
     "Before you finish, read opening, intentReflection, works, improve, reshoot, reshootSteps, and topFix as one note. They must agree. Do not praise a choice and then tell them to undo it. Do not say get lower in one step and shoot from above in another. Do not say step closer and step back about the same subject. topFix must be the same change as the reshoot steps.",
     "Genre, pick the one a second look would still agree with. A domestic animal, including a dog, is Pet, not Portrait and not Other. A wild animal is Wildlife. An object studied for its shape or light, including a toy, a statue, or a bottle, is Still life, not Other. Other is only when none of the named genres fit. Lower genreConfidence when two genres are honestly possible.",
     "detectedGenre is one of: Portrait, Street, Landscape, Architecture, Food, Wildlife, Pet, Still life, People, Nature, Other.",
+    "You may also include a seeing object. It is optional. If you include it, attention is 3 to 6 points {x, y, weight} in 0-1 tracing where the eye travels, subject is the box of the main subject, light is {degrees, note, confidence} with degrees clockwise from the top of the frame, and instruments is an ordered list chosen for this picture: portrait, pet, or people use eye-line, gaze, separation, crop; landscape or nature use horizon, thirds, light, attention. Omit seeing rather than inventing a precise tilt or a light direction you cannot see.",
     SHAPE,
   ].join("\n\n");
 }

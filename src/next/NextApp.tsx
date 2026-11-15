@@ -8,7 +8,9 @@ import { useSpeechInput } from "../app/speech";
 import { loadHistory, type StoredCritique } from "../storage/history";
 import { loadProfile } from "../storage/profile";
 import { paletteFromImage, type Palette } from "./palette";
-import { SAMPLE_CRITIQUE, SAMPLE_IMAGE, SAMPLE_MEMORY, beatFor, patternFromHistory, type Beat } from "./script";
+import { SAMPLE_CRITIQUE, SAMPLE_IMAGE, SAMPLE_MEMORY, beatFor, instrumentCaption, instrumentsFor, nextAction, noteForTap, patternFromHistory, type Beat } from "./script";
+import { SeeingLayer } from "./SeeingLayer";
+import type { InstrumentId, Region } from "../critique/types";
 import "./next.css";
 
 const FALLBACK: Palette = {
@@ -125,6 +127,16 @@ export function NextApp() {
   const [memory, setMemory] = useState<string | null>(null);
   const [readAloud, setReadAloud] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [instrument, setInstrument] = useState<InstrumentId>("attention");
+  const [reveal, setReveal] = useState(0);
+  const [comparing, setComparing] = useState(false);
+  const [whatIf, setWhatIf] = useState<"tighter" | "lift" | null>(null);
+  const [crop, setCrop] = useState<Region>({ x: 0.08, y: 0.22, width: 0.84, height: 0.62 });
+  const [tapNote, setTapNote] = useState<string | null>(null);
+  const [disagreed, setDisagreed] = useState(false);
+  const [fieldOpen, setFieldOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [keepCenterHabit, setKeepCenterHabit] = useState(true);
   const sharePlace = useRef(false);
   const hasGps = useRef(false);
 
@@ -156,16 +168,37 @@ export function NextApp() {
     return beatFor(critique, beatId, step, said, memory);
   }, [critique, phase, beatId, step, said, memory]);
 
-  const spoken = useStream(beat?.text ?? (phase === "looking" ? "Sitting with this." : ""));
+  const spoken = useStream(phase === "looking" ? "Sitting with this." : "");
+  const liveCaption = critique ? instrumentCaption(critique, instrument, disagreed) : null;
+  const caption = tapNote ?? liveCaption?.text ?? beat?.text ?? "";
+  const streamed = useStream(phase === "talk" ? caption : "");
 
   useEffect(() => {
-    if (!readAloud || !beat?.text || phase !== "talk") return;
+    if (!critique || phase !== "talk") return;
+    const list = instrumentsFor(critique);
+    setInstrument(list[0] ?? "attention");
+    setCrop(critique.cropSuggestion ?? { x: 0.08, y: 0.18, width: 0.84, height: 0.68 });
+    setReveal(0);
+    setTapNote(null);
+    const deeper = window.setTimeout(() => {
+      setReveal(1);
+      if (list[1]) setInstrument(list[1]);
+    }, 1600);
+    const action = window.setTimeout(() => setReveal(2), 2800);
+    return () => {
+      window.clearTimeout(deeper);
+      window.clearTimeout(action);
+    };
+  }, [critique, phase]);
+
+  useEffect(() => {
+    if (!readAloud || phase !== "talk" || !caption) return;
     window.speechSynthesis?.cancel();
-    const utterance = new SpeechSynthesisUtterance(beat.text);
+    const utterance = new SpeechSynthesisUtterance(caption);
     utterance.rate = 0.96;
     window.speechSynthesis?.speak(utterance);
     return () => window.speechSynthesis?.cancel();
-  }, [readAloud, beat?.text, phase]);
+  }, [readAloud, caption, phase]);
 
   function go(to: string) {
     setStep((current) => {
@@ -268,7 +301,27 @@ export function NextApp() {
       style={{ background: palette.bg, color: palette.ink, ["--bn-ink" as string]: palette.ink, ["--bn-bg" as string]: palette.bg }}
     >
       {photo && (
-        <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img
+          src={photo}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500"
+          style={{
+            transform: comparing ? "none" : whatIf === "tighter" ? "scale(1.22)" : undefined,
+          }}
+        />
+      )}
+      {whatIf === "lift" && !comparing && critique?.works[0]?.region && (
+        <div
+          className="pointer-events-none absolute"
+          style={{
+            left: `${critique.works[0].region.x * 100}%`,
+            top: `${critique.works[0].region.y * 100}%`,
+            width: `${critique.works[0].region.width * 100}%`,
+            height: `${critique.works[0].region.height * 100}%`,
+            background: "radial-gradient(circle, rgba(255,214,160,0.45), transparent 70%)",
+            mixBlendMode: "soft-light",
+          }}
+        />
       )}
       {phase === "looking" && photo && (
         <>
@@ -276,7 +329,45 @@ export function NextApp() {
           <div className="bn-scan" />
         </>
       )}
-      {beat && <Mark beat={beat} />}
+      {critique && phase === "talk" && (
+        <div
+          className="absolute inset-0 z-10"
+          onPointerDown={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            const start = { x, y, t: Date.now(), moved: false };
+            const move = (ev: PointerEvent) => {
+              const nx = (ev.clientX - rect.left) / rect.width;
+              const ny = (ev.clientY - rect.top) / rect.height;
+              if (Math.hypot(nx - start.x, ny - start.y) > 0.02) start.moved = true;
+              if (instrument === "crop" && start.moved) {
+                setCrop((current) => ({
+                  ...current,
+                  x: Math.min(0.6, Math.max(0, current.x + (nx - start.x))),
+                  y: Math.min(0.6, Math.max(0, current.y + (ny - start.y))),
+                }));
+                start.x = nx;
+                start.y = ny;
+              } else if (!start.moved && Date.now() - start.t > 260) {
+                setComparing(true);
+              }
+            };
+            const up = () => {
+              if (!start.moved && Date.now() - start.t < 260 && critique) {
+                setTapNote(noteForTap(critique, start.x, start.y));
+              }
+              setComparing(false);
+              window.removeEventListener("pointermove", move);
+              window.removeEventListener("pointerup", up);
+            };
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", up);
+          }}
+        >
+          <SeeingLayer critique={critique} instrument={instrument} crop={crop} comparing={comparing} reveal={reveal} />
+        </div>
+      )}
 
       <header
         className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-5"
@@ -297,6 +388,13 @@ export function NextApp() {
             aria-pressed={readAloud}
           >
             {readAloud ? "Voice on" : "Read aloud"}
+          </button>
+          <button
+            type="button"
+            className="text-[10px] uppercase tracking-[0.22em] opacity-70"
+            onClick={() => setProfileOpen(true)}
+          >
+            You
           </button>
           <a href="/" className="text-[10px] uppercase tracking-[0.22em] opacity-70">
             Classic
@@ -328,7 +426,7 @@ export function NextApp() {
         </div>
       )}
 
-      {phase !== "invite" && (
+      {phase !== "invite" && !fieldOpen && (
         <div
           className="absolute inset-x-0 bottom-0 z-20 px-5 pt-24"
           style={{
@@ -342,28 +440,62 @@ export function NextApp() {
             </p>
           )}
           <p className="bn-serif max-w-[20rem] text-[1.35rem] leading-[1.35]" aria-live="polite">
-            {failed ? "I can't reach the mentor just now." : spoken}
-            {!failed && spoken.length < (beat?.text.length ?? 0) ? "▍" : ""}
+            {failed ? "I can't reach the mentor just now." : phase === "looking" ? spoken : streamed}
+            {!failed && phase === "talk" && streamed.length < caption.length ? "▍" : ""}
           </p>
+          {liveCaption && phase === "talk" && !failed && !tapNote && (
+            <p className="mt-2 text-[11px] uppercase tracking-[0.16em] opacity-70">{liveCaption.trust}</p>
+          )}
           {failed && (
             <p className="mt-2 max-w-[18rem] text-[12px] leading-relaxed opacity-70">{notice}</p>
           )}
-          {phase === "talk" && !failed && beat && (
-            <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 pb-1 text-[13px]" style={{ color: palette.accent }}>
-              {beat.suggestions.map((item) => (
-                <button key={item.label} type="button" className="shrink-0 underline decoration-white/20 underline-offset-4" onClick={() => go(item.to)}>
-                  {item.label}
-                </button>
-              ))}
-              <button type="button" className="shrink-0 opacity-80" onClick={() => go("score")}>
-                The score?
-              </button>
-              {memory && (
-                <button type="button" className="shrink-0 opacity-80" onClick={() => go("memory")}>
-                  Across my pictures
+          {phase === "talk" && !failed && critique && (
+            <>
+              <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2 text-[11px] uppercase tracking-[0.16em]">
+                {instrumentsFor(critique).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className="underline underline-offset-4"
+                    style={{ color: item === instrument ? palette.ink : palette.accent, opacity: item === instrument ? 1 : 0.75 }}
+                    onClick={() => {
+                      setInstrument(item);
+                      setTapNote(null);
+                      setReveal(2);
+                    }}
+                  >
+                    {item === "eye-line" ? "Eyes" : item === "attention" ? "Eye path" : item}
+                  </button>
+                ))}
+              </div>
+              {reveal >= 2 && (
+                <button
+                  type="button"
+                  className="mt-4 text-left text-[15px]"
+                  style={{ color: palette.accent }}
+                  onClick={() => {
+                    const action = nextAction(instrument);
+                    if (action.instrument === "field") setFieldOpen(true);
+                    else setInstrument(action.instrument);
+                    setTapNote(null);
+                  }}
+                >
+                  {nextAction(instrument).label}
                 </button>
               )}
-            </div>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[12px] opacity-80">
+                <span>Hold the picture to compare</span>
+                <button type="button" onClick={() => setWhatIf((value) => (value === "tighter" ? null : "tighter"))}>
+                  {whatIf === "tighter" ? "Tighter on" : "Tighter crop"}
+                </button>
+                <button type="button" onClick={() => setWhatIf((value) => (value === "lift" ? null : "lift"))}>
+                  {whatIf === "lift" ? "Lift on" : "Lift the eyes"}
+                </button>
+                <button type="button" onClick={() => setDisagreed(true)}>I meant that</button>
+                <button type="button" onClick={() => setFieldOpen(true)}>Field card</button>
+                <button type="button" onClick={() => setProfileOpen(true)}>How Blikra sees you</button>
+              </div>
+            </>
           )}
           {failed && (
             <button type="button" className="mt-4 text-[13px] underline underline-offset-4" style={{ color: palette.accent }} onClick={beginSample}>
@@ -396,6 +528,35 @@ export function NextApp() {
               </button>
             </form>
           )}
+        </div>
+      )}
+
+      {fieldOpen && critique && (
+        <div className="absolute inset-0 z-30 flex flex-col justify-end px-6" style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom))", paddingTop: "max(1.2rem, env(safe-area-inset-top))", background: palette.bg }}>
+          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: palette.accent }}>Field card · {critique.scene.timeOfDay ?? "Next time"}</p>
+          <ol className="bn-serif mt-6 space-y-4 text-[1.55rem] leading-[1.2]">
+            {critique.reshootSteps.map((item, index) => (
+              <li key={item.title}>{index + 1}. {item.title}</li>
+            ))}
+          </ol>
+          <p className="mt-6 max-w-[16rem] text-sm opacity-75">{critique.scene.light}. {critique.topFix}</p>
+          <button type="button" className="mt-8 text-left text-sm" style={{ color: palette.accent }} onClick={() => setFieldOpen(false)}>
+            Back to the picture
+          </button>
+        </div>
+      )}
+      {profileOpen && (
+        <div className="absolute inset-x-0 bottom-0 z-30 px-6 pt-8" style={{ paddingBottom: "max(1.4rem, env(safe-area-inset-bottom))", background: palette.bg }}>
+          <p className="text-[11px] uppercase tracking-[0.22em]" style={{ color: palette.accent }}>How Blikra sees you</p>
+          <p className="bn-serif mt-4 text-[1.45rem] leading-snug">The direct look is your strength.</p>
+          <label className="mt-5 flex items-start gap-3 text-sm leading-relaxed">
+            <input type="checkbox" checked={keepCenterHabit} onChange={(event) => setKeepCenterHabit(event.target.checked)} />
+            <span>{keepCenterHabit ? "You keep the subject near the middle. Uncheck if that isn't you." : "I won't treat a centred subject as a habit."}</span>
+          </label>
+          {memory && keepCenterHabit && <p className="mt-4 text-sm opacity-80">{memory}</p>}
+          <button type="button" className="mt-6 text-sm" style={{ color: palette.accent }} onClick={() => setProfileOpen(false)}>
+            Close
+          </button>
         </div>
       )}
 

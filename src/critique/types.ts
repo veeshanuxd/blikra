@@ -92,6 +92,15 @@ export interface SceneContext {
   placeNote: string | null;
 }
 
+export type InstrumentId = "attention" | "separation" | "eye-line" | "gaze" | "thirds" | "horizon" | "light" | "crop";
+
+export interface Seeing {
+  attention: Array<{ x: number; y: number; weight: number }>;
+  subject: Region;
+  light: { degrees: number; note: string; confidence: number };
+  instruments?: InstrumentId[];
+}
+
 export interface CategoryScores {
   framing: number;
   composition: number;
@@ -133,6 +142,8 @@ export interface Critique {
   cropSuggestion: Region | null;
   scene: SceneContext;
   glossary: GlossaryEntry[];
+  /** Optional visual reasoning. Older critiques omit it. */
+  seeing?: Seeing;
 }
 
 export function emptyExif(): ExifFacts {

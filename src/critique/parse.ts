@@ -86,5 +86,17 @@ export function toCritique(model: ModelCritique, modelName = ""): Critique {
       plain: withoutCoordinates(entry.plain, "This note named a place, so it was left out."),
     })),
     model: modelName,
+    seeing: model.seeing
+      ? {
+          attention: model.seeing.attention,
+          subject: model.seeing.subject,
+          light: {
+            degrees: model.seeing.light.degrees,
+            note: withoutCoordinates(model.seeing.light.note, "Light unclear"),
+            confidence: model.seeing.light.confidence,
+          },
+          instruments: model.seeing.instruments,
+        }
+      : undefined,
   };
 }

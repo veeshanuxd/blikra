@@ -1,4 +1,4 @@
-import type { Critique, Region } from "../critique/types";
+import type { Critique, Genre, InstrumentId, Region, Seeing } from "../critique/types";
 
 export interface Beat {
   id: string;
@@ -74,9 +74,85 @@ export const SAMPLE_CRITIQUE: Critique = {
   cropSuggestion: { x: 0.08, y: 0.22, width: 0.84, height: 0.62 },
   scene: { setting: "outdoor", light: "Flat evening shade", timeOfDay: "Dusk", placeNote: null },
   glossary: [],
+  seeing: {
+    attention: [
+      { x: 0.52, y: 0.22, weight: 0.25 },
+      { x: 0.48, y: 0.38, weight: 0.9 },
+      { x: 0.5, y: 0.48, weight: 1 },
+      { x: 0.18, y: 0.62, weight: 0.45 },
+    ],
+    subject: { x: 0.08, y: 0.22, width: 0.84, height: 0.62 },
+    light: { degrees: 12, note: "Flat light from the front. No bright spot in the eyes.", confidence: 0.72 },
+    instruments: ["attention", "separation", "eye-line", "light", "crop"],
+  },
 };
 
 export const SAMPLE_IMAGE = "/demo/vizsla.jpg";
+
+const PORTRAIT_LIKE = new Set<Genre>(["Portrait", "Pet", "People", "Wildlife"]);
+const LAND_LIKE = new Set<Genre>(["Landscape", "Nature"]);
+
+export function instrumentsFor(critique: Critique): InstrumentId[] {
+  const chosen = critique.seeing?.instruments?.filter(Boolean);
+  if (chosen && chosen.length > 0) return chosen.slice(0, 5);
+  if (LAND_LIKE.has(critique.detectedGenre)) return ["attention", "horizon", "thirds", "light"];
+  if (PORTRAIT_LIKE.has(critique.detectedGenre)) return ["attention", "separation", "eye-line", "light", "crop"];
+  return ["attention", "separation", "thirds", "crop"];
+}
+
+export function instrumentCaption(critique: Critique, instrument: InstrumentId, disagreed: boolean): { text: string; trust: string } {
+  if (disagreed && instrument === "eye-line") {
+    return { text: "Noted. I'll read that height as a choice, not a miss.", trust: "Your call. Taste." };
+  }
+  if (instrument === "attention") {
+    return { text: critique.opening, trust: "Where the eye travels. Fairly sure." };
+  }
+  if (instrument === "separation") {
+    return { text: "The dog is the picture. The grass is only the setting.", trust: "Fact: one subject, one ground." };
+  }
+  if (instrument === "eye-line") {
+    return { text: critique.topFix, trust: "Taste, not a rule." };
+  }
+  if (instrument === "light") {
+    const note = critique.seeing?.light.note ?? critique.scene.light;
+    const confidence = critique.seeing?.light.confidence ?? 0.5;
+    const sure = confidence >= 0.65 ? "I'm fairly sure." : "I'm guessing.";
+    return { text: note, trust: `${sure} Fact: the light, not a verdict.` };
+  }
+  if (instrument === "horizon") {
+    const tilt = critique.horizonTiltDeg;
+    if (tilt == null) return { text: "I can't see a horizon worth measuring.", trust: "I'd rather say nothing than invent a tilt." };
+    return { text: `The horizon tilts about ${Math.abs(tilt).toFixed(1)}°.`, trust: "Fact, if the line is really the horizon." };
+  }
+  if (instrument === "thirds") {
+    return { text: "The eyes sit near the centre. Off to one side, they would lead.", trust: "Taste, not a rule." };
+  }
+  if (instrument === "gaze") {
+    return { text: critique.works[0]?.why ?? critique.opening, trust: "Taste. The look is the moment." };
+  }
+  return { text: "Drag the frame. This is the part worth keeping.", trust: "A suggestion. You can move it." };
+}
+
+export function nextAction(instrument: InstrumentId): { label: string; instrument: InstrumentId | "field" } {
+  if (instrument === "attention") return { label: "Look along the eyes", instrument: "eye-line" };
+  if (instrument === "eye-line" || instrument === "separation") return { label: "Try this crop", instrument: "crop" };
+  if (instrument === "light" || instrument === "horizon" || instrument === "thirds") return { label: "Field card for the next shoot", instrument: "field" };
+  return { label: "Field card for the next shoot", instrument: "field" };
+}
+
+export function noteForTap(critique: Critique, x: number, y: number): string {
+  const regions = [...critique.improve, ...critique.works, ...critique.reshoot]
+    .map((point) => point.region)
+    .filter((region): region is Region => Boolean(region));
+  const hit = regions.find((region) => x >= region.x && x <= region.x + region.width && y >= region.y && y <= region.y + region.height);
+  if (hit) {
+    const point = [...critique.improve, ...critique.works].find((item) => item.region === hit);
+    return point ? `${point.observation} ${point.why}` : critique.topFix;
+  }
+  if (y < 0.28) return "This upper stretch is quiet. The picture isn't happening here.";
+  if (x < 0.18) return "The left edge is where the body gets cut. That's the part to give room.";
+  return "The eye doesn't stop here. It moves toward the face.";
+}
 
 export const SAMPLE_MEMORY =
   "Third time the subject sits in the middle of the frame. The knight, the statue, and now the dog. Want to try putting the eyes off to one side?";
