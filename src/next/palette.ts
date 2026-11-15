@@ -64,7 +64,7 @@ export function paletteFromPixels(data: Uint8ClampedArray): Palette {
   const br = r / n;
   const bgc = g / n;
   const bb = b / n;
-  const dark = (c: number) => channel(c * 0.16 + 8);
+  const dark = (c: number) => channel(c * 0.38 + 16);
   const ground = [dark(br), dark(bgc), dark(bb)];
   const lift = (c: number) => channel(c * 0.55 + 90);
   const accentRgb = readableAccent([lift(accent[0]), lift(accent[1]), lift(accent[2])], ground);

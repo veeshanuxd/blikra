@@ -8,12 +8,14 @@ export function SeeingLayer({
   crop,
   comparing,
   reveal,
+  ring = null,
 }: {
   critique: Critique;
   instrument: InstrumentId;
   crop: Region;
   comparing: boolean;
   reveal: number;
+  ring?: Region | null;
 }) {
   if (comparing || reveal < 0) return null;
   const seeing = critique.seeing;
@@ -33,7 +35,7 @@ export function SeeingLayer({
 
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {instrument === "separation" && (
+      {!ring && instrument === "separation" && (
         <>
           <defs>
             <mask id="bn-subject">
@@ -44,7 +46,7 @@ export function SeeingLayer({
           <rect width="100" height="100" fill="rgba(0,0,0,0.5)" mask="url(#bn-subject)" />
         </>
       )}
-      {instrument === "attention" && path && (
+      {!ring && instrument === "attention" && path && (
         <>
           <path className="bn-draw" d={path} fill="none" stroke="rgba(255,250,244,0.85)" strokeWidth="0.7" vectorEffect="non-scaling-stroke" />
           {attention.map((point) => (
@@ -55,7 +57,7 @@ export function SeeingLayer({
       {(instrument === "eye-line" || instrument === "gaze") && (
         <line className="bn-draw" x1="6" y1={eyeY} x2="94" y2={eyeY} stroke="rgba(255,250,244,0.9)" strokeWidth="0.45" vectorEffect="non-scaling-stroke" />
       )}
-      {instrument === "thirds" && (
+      {!ring && instrument === "thirds" && (
         <g stroke="rgba(255,250,244,0.45)" strokeWidth="0.3" vectorEffect="non-scaling-stroke">
           <line x1="33.3" y1="0" x2="33.3" y2="100" />
           <line x1="66.6" y1="0" x2="66.6" y2="100" />
@@ -63,16 +65,29 @@ export function SeeingLayer({
           <line x1="0" y1="66.6" x2="100" y2="66.6" />
         </g>
       )}
-      {instrument === "horizon" && (
+      {!ring && instrument === "horizon" && (
         <line className="bn-draw" x1="0" y1={horizonY + (critique.horizonTiltDeg ?? 0)} x2="100" y2={horizonY - (critique.horizonTiltDeg ?? 0)} stroke="rgba(255,250,244,0.9)" strokeWidth="0.45" vectorEffect="non-scaling-stroke" />
       )}
-      {instrument === "light" && (
+      {!ring && instrument === "light" && (
         <g stroke="rgba(255,250,244,0.9)" fill="none" strokeWidth="0.6" vectorEffect="non-scaling-stroke">
           <line className="bn-draw" x1={lx} y1={ly} x2={targetX} y2={targetY} />
           <circle cx={lx} cy={ly} r="1.6" fill="rgba(255,250,244,0.9)" />
         </g>
       )}
-      {instrument === "crop" && (
+      {ring && (
+        <ellipse
+          className="bn-draw"
+          cx={(ring.x + ring.width / 2) * 100}
+          cy={(ring.y + ring.height / 2) * 100}
+          rx={Math.max((ring.width / 2) * 100, 4)}
+          ry={Math.max((ring.height / 2) * 100, 4)}
+          fill="none"
+          stroke="rgba(255,250,244,0.92)"
+          strokeWidth="0.6"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {!ring && instrument === "crop" && (
         <rect
           x={crop.x * 100}
           y={crop.y * 100}

@@ -1,7 +1,9 @@
 .blikra-next {
   font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
   color: var(--bn-ink, #fffaf4);
-  background: var(--bn-bg, #12100e);
+  background:
+    radial-gradient(120% 70% at 50% 18%, color-mix(in srgb, var(--bn-accent, #e8c9a4) 32%, transparent), transparent 58%),
+    var(--bn-bg, #1a1410);
 }
 
 .blikra-next .bn-serif {
@@ -73,13 +75,185 @@
   width: 100%;
 }
 
-.blikra-next .bn-btn-quiet {
-  border-color: rgba(255, 250, 244, 0.78);
+.blikra-next .bn-btn-tonal {
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 12%, transparent);
+  border-color: transparent;
 }
 
-.blikra-next .bn-btn[aria-pressed="true"] {
-  border-color: #fffaf4;
-  box-shadow: inset 0 0 0 1px #fffaf4;
+.blikra-next .bn-btn-danger {
+  width: 100%;
+  background: rgb(164, 54, 48);
+  color: rgb(255, 250, 244);
+}
+
+.blikra-next .bn-btn-danger-text {
+  color: rgb(255, 214, 206);
+  background: transparent;
+  border-color: rgb(164, 54, 48);
+}
+
+.blikra-next .bn-icon {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bn-bg, #1a1410) 82%, transparent);
+  color: var(--bn-ink, #fffaf4);
+  display: grid;
+  place-items: center;
+}
+
+.blikra-next .bn-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--bn-bg, #1a1410);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.blikra-next .bn-seg {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 10%, transparent);
+}
+
+.blikra-next .bn-seg button {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  flex: 0 0 auto;
+}
+
+.blikra-next .bn-seg button[aria-pressed="true"] {
+  background: var(--bn-ink, #fffaf4);
+  color: var(--bn-bg, #1a1410);
+}
+
+.blikra-next .bn-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 8%, transparent);
+  font-size: 1rem;
+}
+
+.blikra-next .bn-choice:has(input:checked) {
+  background: var(--bn-ink, #fffaf4);
+  color: var(--bn-bg, #1a1410);
+}
+
+.blikra-next .bn-choice input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.blikra-next .bn-sitting {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(56px + env(safe-area-inset-top));
+}
+
+.blikra-next .bn-stage {
+  height: 40dvh;
+  flex: none;
+  transition: height 280ms ease;
+}
+
+.blikra-next .bn-stage.is-compact {
+  height: 25dvh;
+}
+
+.blikra-next .bn-sitting .bn-dock-bar {
+  position: static;
+  padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+  background: var(--bn-bg, #1a1410);
+}
+
+.blikra-next .bn-advice {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.blikra-next .bn-text {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 12px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.blikra-next .bn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 35%, transparent);
+}
+
+.blikra-next .bn-dot.is-on {
+  background: var(--bn-ink, #fffaf4);
+  outline: 2px solid var(--bn-ink, #fffaf4);
+  outline-offset: 2px;
+}
+
+.blikra-next .bn-callout {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bn-accent, #e8c9a4) 18%, transparent);
+}
+
+.blikra-next .bn-full {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bn-bg, #1a1410);
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.blikra-next .bn-dock-scroll {
+  max-height: 46dvh;
+  overflow-y: auto;
+  padding: 28px 16px calc(48px + 20px + env(safe-area-inset-bottom));
+}
+
+.blikra-next .bn-dock-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 16px max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bn-bg, #1a1410) 70%, transparent);
 }
 
 .blikra-next .bn-panel::before {

@@ -5,7 +5,7 @@ import { requestCritique } from "../app/api";
 import { prepareImage } from "../app/prepare-image";
 import { readPhotoFacts } from "../app/read-exif";
 import { useSpeechInput } from "../app/speech";
-import { copy } from "../copy/strings";
+import { copy, sampleVoice } from "../copy/strings";
 import { SplashScreen } from "../app/components/blikra/SplashScreen";
 import { clearHistory, deleteCritiques, loadHistory, saveCritique, type StoredCritique } from "../storage/history";
 import { loadProfile, saveProfile, setExperienceLevel } from "../storage/profile";
@@ -24,6 +24,7 @@ import {
   sampleMemory,
   type Beat,
 } from "./script";
+import { SittingView } from "./SittingView";
 import { SeeingLayer } from "./SeeingLayer";
 import "./next.css";
 
@@ -37,28 +38,21 @@ const FALLBACK: Palette = {
 type Phase = "splash" | "invite" | "looking" | "talk";
 type SheetName = "samples" | "history" | "profile" | "settings" | "notes" | null;
 
-function useStream(text: string): string {
-  const [shown, setShown] = useState("");
-  useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      setShown(text);
-      return;
-    }
-    setShown("");
-    let index = 0;
-    const timer = window.setInterval(() => {
-      index += 2;
-      setShown(text.slice(0, index));
-      if (index >= text.length) window.clearInterval(timer);
-    }, 16);
-    return () => window.clearInterval(timer);
-  }, [text]);
-  return shown;
-}
-
 function buzz() {
   navigator.vibrate?.(12);
+}
+
+function splitSentence(text: string): { headline: string; body: string } {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return { headline: "", body: "" };
+  const parts = clean.split(/(?<=[.!?])\s/);
+  const first = parts[0] ?? clean;
+  const words = first.split(" ");
+  if (words.length <= 10) return { headline: first, body: parts.slice(1).join(" ") };
+  return {
+    headline: words.slice(0, 10).join(" "),
+    body: [words.slice(10).join(" "), ...parts.slice(1)].filter(Boolean).join(" "),
+  };
 }
 
 function interpret(text: string): string | null {
@@ -105,6 +99,7 @@ export function NextApp() {
   const [askMode, setAskMode] = useState(false);
   const [disagreed, setDisagreed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const sharePlace = useRef(settings.sharePlace);
 
   const speech = useSpeechInput((transcript) => {
@@ -191,14 +186,10 @@ export function NextApp() {
       if (!el || dead) return;
       const cw = el.clientWidth || window.innerWidth;
       const ch = el.clientHeight || window.innerHeight;
-      const topBar = 148;
-      const bottomBar = Math.min(360, Math.round(ch * 0.42));
-      const boxTop = topBar;
-      const boxHeight = Math.max(180, ch - topBar - bottomBar);
-      const scale = Math.min(cw / natural.w, boxHeight / natural.h);
+      const scale = Math.min(cw / natural.w, ch / natural.h);
       const width = natural.w * scale;
       const height = natural.h * scale;
-      setFrame({ left: (cw - width) / 2, top: boxTop + (boxHeight - height) / 2, width, height });
+      setFrame({ left: (cw - width) / 2, top: (ch - height) / 2, width, height });
     };
     image.onload = () => {
       natural.w = image.naturalWidth || 1;
@@ -230,13 +221,35 @@ export function NextApp() {
     return beatFor(critique, beatId, step, said, memory);
   }, [critique, phase, beatId, step, said, memory]);
 
-  const spoken = useStream(phase === "looking" ? copy.looking : "");
+  const voice = sample ? sampleVoice[sample.id] : undefined;
   const liveCaption = critique ? instrumentCaption(critique, instrument, disagreed) : null;
   const beatText = beat && beat.id !== "opening" && beat.id !== "lead" ? beat.text : null;
-  const caption = tapNote ?? beatText ?? liveCaption?.text ?? "";
-  const streamed = useStream(phase === "talk" ? caption : "");
+  const voiceView = voice?.views[instrument];
+  const split = tapNote
+    ? splitSentence(tapNote)
+    : beatText
+      ? splitSentence(beatText)
+      : voiceView
+        ? voiceView
+        : voice
+          ? { headline: voice.headline, body: voice.body }
+          : splitSentence(liveCaption?.text ?? "");
+  const failed = phase === "talk" && !critique;
+  const headline = failed ? copy.failed.title : phase === "looking" ? copy.looking : split.headline;
+  const body = failed ? (notice ?? "") : phase === "looking" ? "" : split.body;
+  const caption = [headline, body].filter(Boolean).join(" ");
   const liveText = phase === "looking" ? copy.looking : caption;
   const seeingText = describeSeeing(sample, instrument);
+  const firstInstrument = critique ? instrumentsFor(critique)[0] : null;
+  const showHabit = Boolean(
+    settings.keepCenterHabit &&
+    sample?.centered &&
+    critique &&
+    instrument === firstInstrument &&
+    (beatId === "opening" || beatId === "lead") &&
+    !tapNote &&
+    !beatText,
+  );
 
   useEffect(() => {
     if (!critique || phase !== "talk") return;
@@ -473,7 +486,6 @@ export function NextApp() {
     setPhase("talk");
   }
 
-  const failed = phase === "talk" && !critique;
   const primaryLabel = !critique
     ? copy.failed.sample
     : beat && beat.id !== "opening" && beat.id !== "lead"
@@ -485,7 +497,7 @@ export function NextApp() {
   return (
     <div
       className="blikra-next relative min-h-[100dvh] w-full"
-      style={{ background: palette.bg, color: palette.ink, ["--bn-ink" as string]: palette.ink, ["--bn-bg" as string]: palette.bg }}
+      style={{ color: palette.ink, ["--bn-ink" as string]: palette.ink, ["--bn-bg" as string]: palette.bg, ["--bn-accent" as string]: palette.accent }}
       ref={frameRef}
     >
       <a className="sr-only" href="#photo">{copy.skipLink}</a>
@@ -494,239 +506,109 @@ export function NextApp() {
       {phase === "splash" && (
         <div className="relative z-30">
           <SplashScreen />
-          <button type="button" className="bn-btn bn-btn-quiet absolute left-4 right-4" style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }} onClick={() => setPhase("invite")}>
+          <button type="button" className="bn-btn bn-btn-tonal absolute left-4 right-4" style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }} onClick={() => setPhase("invite")}>
             {copy.splash.skip}
           </button>
         </div>
       )}
 
-      {photo && frame.width > 0 && phase !== "splash" && (
-        <div id="photo" className="absolute" style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}>
-          <img
-            src={photo}
-            alt={sample?.alt ?? copy.landing.yourPhoto}
-            className="h-full w-full object-fill"
-            style={{ transform: showCompare ? "none" : whatIf === "tighter" ? "scale(1.22)" : undefined }}
-          />
-          <p className="sr-only">{seeingText}</p>
-          {whatIf === "lift" && !showCompare && critique?.works[0]?.region && (
-            <div
-              className="pointer-events-none absolute"
-              style={{
-                left: `${critique.works[0].region.x * 100}%`,
-                top: `${critique.works[0].region.y * 100}%`,
-                width: `${critique.works[0].region.width * 100}%`,
-                height: `${critique.works[0].region.height * 100}%`,
-                background: "radial-gradient(circle, rgba(255,214,160,0.45), transparent 70%)",
-                mixBlendMode: "soft-light",
-              }}
-            />
-          )}
-          {phase === "looking" && (
-            <>
-              <div className="bn-focus" aria-hidden="true" />
-              <div className="bn-scan" aria-hidden="true" />
-            </>
-          )}
-          {critique && phase === "talk" && (
-            <div
-              className="absolute inset-0 z-10"
-              onPointerDown={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect();
-                const x = (event.clientX - rect.left) / rect.width;
-                const y = (event.clientY - rect.top) / rect.height;
-                const start = { x, y, t: Date.now(), moved: false };
-                const move = (ev: PointerEvent) => {
-                  const nx = (ev.clientX - rect.left) / rect.width;
-                  const ny = (ev.clientY - rect.top) / rect.height;
-                  if (Math.hypot(nx - start.x, ny - start.y) > 0.02) start.moved = true;
-                  if (instrument === "crop" && start.moved && !askMode) {
-                    setCrop((current) => ({
-                      ...current,
-                      x: Math.min(0.6, Math.max(0, current.x + (nx - start.x))),
-                      y: Math.min(0.6, Math.max(0, current.y + (ny - start.y))),
-                    }));
-                    start.x = nx;
-                    start.y = ny;
-                  } else if (!start.moved && !comparing && Date.now() - start.t > 280) {
-                    setHolding(true);
-                  }
-                };
-                const up = () => {
-                  if (!start.moved && Date.now() - start.t < 280 && critique && (askMode || instrument !== "crop")) {
-                    const spot = spots.find((item) => Math.hypot(item.x - start.x, item.y - start.y) < 0.12);
-                    setTapNote(spot?.note ?? noteForTap(critique, start.x, start.y));
-                  }
-                  setHolding(false);
-                  window.removeEventListener("pointermove", move);
-                  window.removeEventListener("pointerup", up);
-                };
-                window.addEventListener("pointermove", move);
-                window.addEventListener("pointerup", up);
-              }}
-            >
-              <SeeingLayer critique={critique} instrument={instrument} crop={crop} comparing={showCompare} reveal={reveal} />
-            </div>
-          )}
-        </div>
-      )}
-
       {phase !== "splash" && (
         <header
-          className="absolute left-0 right-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 px-4"
-          style={{ paddingTop: "max(0.6rem, env(safe-area-inset-top))" }}
+          className="absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-3"
+          style={{ paddingTop: "max(0.4rem, env(safe-area-inset-top))" }}
         >
-          <button
-            type="button"
-            className="bn-btn bn-btn-quiet"
-            onClick={() => {
-              buzz();
-              if (phase === "invite") openSheet("history");
-              else if (depth.current > 0) requestBack();
-              else {
-                setPhase("invite");
-                setPhoto(null);
-                setCritique(null);
-              }
-            }}
-          >
-            {phase === "invite" ? copy.landing.photos : copy.tools.home}
-          </button>
-          <div className="flex gap-2">
-            {phase === "invite" ? null : (
-              <button type="button" className="bn-btn bn-btn-quiet" onClick={() => openSheet("history")}>{copy.landing.photos}</button>
+          {phase === "invite" ? (
+            <span className="inline-block h-12 w-12" />
+          ) : (
+            <button
+              type="button"
+              className="bn-icon"
+              aria-label={copy.more.newPhoto}
+              onClick={() => {
+                buzz();
+                setMenuOpen(false);
+                if (depth.current > 0) requestBack();
+                else {
+                  setPhase("invite");
+                  setPhoto(null);
+                  setCritique(null);
+                  setDemo(false);
+                  setSampleId(null);
+                }
+              }}
+            >
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                <path d="M13 4 L6 11 L13 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <div className="relative">
+            <button
+              type="button"
+              className="bn-icon"
+              aria-label={copy.more.label}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              onClick={() => {
+                buzz();
+                setMenuOpen((open) => !open);
+              }}
+            >
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                <circle cx="5" cy="11" r="1.4" fill="currentColor" />
+                <circle cx="11" cy="11" r="1.4" fill="currentColor" />
+                <circle cx="17" cy="11" r="1.4" fill="currentColor" />
+              </svg>
+            </button>
+            {menuOpen && (
+              <div className="bn-menu" role="menu" aria-label={copy.more.label}>
+                <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("history"); }}>{copy.landing.photos}</button>
+                <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("profile"); }}>{copy.profile.open}</button>
+                <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("settings"); }}>{copy.landing.settings}</button>
+              </div>
             )}
-            <button type="button" className="bn-btn bn-btn-quiet" onClick={() => openSheet("settings")}>{copy.landing.settings}</button>
           </div>
         </header>
       )}
 
       {phase === "invite" && (
-        <main className="relative z-10 flex min-h-[100dvh] flex-col justify-end px-4" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
-          <h1 className="bn-serif max-w-[18rem] text-[2rem] leading-[1.2]">{copy.landing.title}</h1>
+        <main className="relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+          <h1 className="bn-serif max-w-[16rem] text-[2.35rem] leading-[1.15]">{copy.landing.title}</h1>
           <div className="mt-8 flex flex-col gap-2">
             <button type="button" className="bn-btn bn-btn-primary" onClick={() => fileRef.current?.click()}>{copy.landing.choose}</button>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="bn-btn bn-btn-quiet" onClick={() => cameraRef.current?.click()}>{copy.landing.take}</button>
-              <button type="button" className="bn-btn bn-btn-quiet" id="try-sample" onClick={() => openSheet("samples")}>{copy.landing.sample}</button>
+              <button type="button" className="bn-btn bn-btn-tonal" onClick={() => cameraRef.current?.click()}>{copy.landing.take}</button>
+              <button type="button" className="bn-btn bn-btn-tonal" id="try-sample" onClick={() => openSheet("samples")}>{copy.landing.sample}</button>
             </div>
           </div>
         </main>
       )}
 
-      {phase !== "invite" && phase !== "splash" && !sheet && (
-        <main
-          className="bn-panel absolute inset-x-0 bottom-0 z-20 max-h-[42dvh] overflow-y-auto px-4 pt-4"
-          style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))", background: palette.bg }}
-          aria-label={copy.mentor.region}
-        >
-          {demo && phase === "talk" && <p className="mb-3 text-base leading-relaxed">{copy.sample.note}</p>}
-          <p className="bn-serif text-[1.35rem] leading-[1.35]" aria-hidden="true">
-            {failed ? copy.failed.title : phase === "looking" ? spoken : streamed}
-          </p>
-          {liveCaption && phase === "talk" && !failed && !tapNote && beat?.id !== "why" && (
-            <p className="mt-3 text-base leading-snug" style={{ color: palette.accent }}>{liveCaption.trust}</p>
-          )}
-          {phase === "talk" && !failed && sample?.centered && settings.keepCenterHabit && (
-            <p className="mt-3 text-base leading-relaxed">{copy.beats.habit} {copy.beats.habitTry}</p>
-          )}
-          {phase === "talk" && !failed && !demo && memory && (
-            <p className="mt-3 text-base leading-relaxed">{memory}</p>
-          )}
-          {failed && <p className="mt-3 text-base leading-relaxed">{notice}</p>}
-          {phase === "talk" && !failed && critique && (
-            <>
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={copy.terms[instrument]}>
-                {instrumentsFor(critique).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    className="bn-btn bn-btn-quiet shrink-0"
-                    aria-pressed={item === instrument}
-                    onClick={() => {
-                      buzz();
-                      setInstrument(item);
-                      setTapNote(null);
-                      setBeatId("lead");
-                      setReveal(2);
-                    }}
-                  >
-                    {copy.instruments[item]}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-base leading-snug">{copy.terms[instrument]}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className="bn-btn bn-btn-quiet" aria-pressed={comparing} onClick={() => { buzz(); setComparing((value) => !value); }}>{comparing ? copy.tools.compareOn : copy.tools.compare}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" aria-pressed={askMode} onClick={() => { buzz(); setAskMode((value) => !value); }}>{askMode ? copy.tools.askOn : copy.tools.ask}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => openSheet("notes")}>{copy.tools.notes}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => { buzz(); setDisagreed(true); setBeatId("lead"); }}>{copy.tools.purpose}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => openSheet("profile")}>{copy.profile.open}</button>
-              </div>
-              {askMode && spots.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {spots.map((spot) => (
-                    <button key={spot.label} type="button" className="bn-btn bn-btn-quiet" onClick={() => { buzz(); setTapNote(spot.note); }}>
-                      {spot.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {instrument === "crop" && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="button" className="bn-btn bn-btn-quiet" onClick={() => critique.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
-                  <button type="button" className="bn-btn bn-btn-quiet" onClick={() => setCrop((c) => ({ ...c, x: Math.max(0, c.x - 0.04) }))}>{copy.tools.left}</button>
-                  <button type="button" className="bn-btn bn-btn-quiet" onClick={() => setCrop((c) => ({ ...c, x: Math.min(0.6, c.x + 0.04) }))}>{copy.tools.right}</button>
-                  <button type="button" className="bn-btn bn-btn-quiet" onClick={() => setCrop((c) => ({ ...c, y: Math.max(0, c.y - 0.04) }))}>{copy.tools.up}</button>
-                  <button type="button" className="bn-btn bn-btn-quiet" onClick={() => setCrop((c) => ({ ...c, y: Math.min(0.6, c.y + 0.04) }))}>{copy.tools.down}</button>
-                  <button type="button" className="bn-btn bn-btn-quiet" aria-pressed={whatIf === "tighter"} onClick={() => setWhatIf((value) => (value === "tighter" ? null : "tighter"))}>{whatIf === "tighter" ? copy.tools.tightenOn : copy.tools.tighten}</button>
-                </div>
-              )}
-              {instrument === "eye-line" && (
-                <button type="button" className="bn-btn bn-btn-quiet mt-2" aria-pressed={whatIf === "lift"} onClick={() => setWhatIf((value) => (value === "lift" ? null : "lift"))}>
-                  {whatIf === "lift" ? copy.tools.brightenOn : copy.tools.brighten}
-                </button>
-              )}
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => go("why")}>{copy.replies.why}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => go("show")}>{copy.replies.show}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => go("reshoot")}>{copy.replies.again}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => go("working")}>{copy.replies.works}</button>
-              </div>
-              {reveal >= 1 && (
-                <button type="button" className="bn-btn bn-btn-primary sticky bottom-0 mt-4" style={{ background: palette.ink, color: palette.bg }} onClick={onPrimary}>{primaryLabel}</button>
-              )}
-            </>
-          )}
-          {failed && (
-            <button type="button" className="bn-btn bn-btn-primary mt-4" onClick={() => openSheet("samples")}>{copy.failed.sample}</button>
-          )}
-          {phase === "talk" && !failed && (
-            <form
-              className="mt-3 flex items-center gap-2 border-t border-white/20 pt-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                onDraftSubmit();
-              }}
-            >
-              <input
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder={copy.mentor.reply}
-                className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none"
-                style={{ color: palette.ink }}
-                aria-label={copy.mentor.reply}
-              />
-              {speech.supported && (
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={speech.toggle} aria-pressed={speech.listening}>
-                  {speech.listening ? copy.mentor.speaking : copy.mentor.speak}
-                </button>
-              )}
-              <button type="submit" className="bn-btn bn-btn-quiet">{copy.mentor.send}</button>
-            </form>
-          )}
-          {speech.error && <p className="mt-2 text-base">{copy.micError}</p>}
-        </main>
+      {photo && phase !== "splash" && phase !== "invite" && (
+        <SittingView
+          photo={photo}
+          alt={sample?.alt ?? copy.landing.yourPhoto}
+          critique={critique}
+          voice={voice}
+          centered={Boolean(sample?.centered)}
+          looking={phase === "looking"}
+          failed={failed}
+          notice={notice}
+          spots={sample?.spots ?? []}
+          sampleId={sample?.id}
+          onRetry={() => openSheet("samples")}
+          onNew={() => {
+            if (depth.current > 0) requestBack();
+            else {
+              setPhase("invite");
+              setPhoto(null);
+              setCritique(null);
+              setDemo(false);
+              setSampleId(null);
+            }
+          }}
+          onHistory={() => openSheet("history")}
+        />
       )}
 
       {sheet && (
@@ -762,7 +644,7 @@ export function NextApp() {
                 {sheet === "settings" && copy.settings.title}
                 {sheet === "notes" && copy.notes.title}
               </h2>
-              <button type="button" className="bn-btn bn-btn-quiet" data-close="true" onClick={requestBack}>{copy.close}</button>
+              <button type="button" className="bn-btn bn-btn-tonal" data-close="true" onClick={requestBack}>{copy.close}</button>
             </div>
 
             {sheet === "samples" && (
@@ -770,7 +652,7 @@ export function NextApp() {
                 <p className="mb-4 text-base leading-relaxed">{copy.sample.pickerHelp}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {SAMPLES.map((item) => (
-                    <button key={item.id} type="button" className="bn-btn bn-btn-quiet flex h-auto flex-col items-stretch gap-2 p-2 text-left" onClick={() => beginSample(item)}>
+                    <button key={item.id} type="button" className="bn-btn bn-btn-tonal flex h-auto flex-col items-stretch gap-2 p-2 text-left" onClick={() => beginSample(item)}>
                       <img src={item.image} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
                       <span className="px-1 text-base">{item.label}</span>
                     </button>
@@ -785,19 +667,19 @@ export function NextApp() {
                 <ul className="flex flex-col gap-2">
                   {history.map((item) => (
                     <li key={item.id}>
-                      <button type="button" className="bn-btn bn-btn-quiet flex h-auto w-full items-center gap-3 p-2 text-left" onClick={() => openStored(item)}>
+                      <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full items-center gap-3 p-2 text-left" onClick={() => openStored(item)}>
                         {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
                         <span>
                           <span className="block text-base">{item.sampleLabel || item.localDate}</span>
                           {item.sample && <span className="block text-base" style={{ color: palette.accent }}>{copy.sample.badge}</span>}
-                          <span className="block text-base leading-snug opacity-80">{item.result.opening.slice(0, 90)}</span>
+                          <span className="block text-base leading-snug">{sampleVoice[item.id.replace(/^sample-/, "")]?.line ?? splitSentence(item.result.topFix).headline}</span>
                         </span>
                       </button>
                     </li>
                   ))}
                 </ul>
                 {history.some((item) => item.sample) && (
-                  <button type="button" className="bn-btn bn-btn-quiet mt-4" onClick={() => void clearSamples()}>{copy.sample.clear}</button>
+                  <button type="button" className="bn-btn bn-btn-tonal mt-4" onClick={() => void clearSamples()}>{copy.sample.clear}</button>
                 )}
                 {savedNote && <p className="mt-3 text-base">{savedNote}</p>}
               </>
@@ -861,18 +743,16 @@ export function NextApp() {
                     ["intermediate", copy.settings.detail],
                     ["advanced", copy.settings.full],
                   ] as const).map(([level, label]) => (
-                    <button
-                      key={level}
-                      type="button"
-                      className="bn-btn bn-btn-quiet"
-                      aria-pressed={profileNotes.experienceLevel === level}
-                      onClick={() => {
-                        const next = setExperienceLevel(level);
-                        setProfileNotes(next);
-                      }}
-                    >
-                      {label}
-                    </button>
+                    <label key={level} className="bn-choice">
+                      <input
+                        type="radio"
+                        name="word-level"
+                        value={level}
+                        checked={profileNotes.experienceLevel === level}
+                        onChange={() => setProfileNotes(setExperienceLevel(level))}
+                      />
+                      <span>{label}</span>
+                    </label>
                   ))}
                 </fieldset>
                 <label className="flex min-h-12 items-start gap-3 text-base leading-relaxed">
@@ -883,10 +763,10 @@ export function NextApp() {
                   </span>
                 </label>
                 {history.some((item) => item.sample) && (
-                  <button type="button" className="bn-btn bn-btn-quiet" onClick={() => void clearSamples()}>{copy.settings.samples}</button>
+                  <button type="button" className="bn-btn bn-btn-tonal" onClick={() => void clearSamples()}>{copy.settings.samples}</button>
                 )}
                 <p className="text-base leading-relaxed">{copy.settings.deleteHelp}</p>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => setConfirmDelete(true)}>{copy.settings.delete}</button>
+                <button type="button" className="bn-btn bn-btn-danger-text" onClick={() => setConfirmDelete(true)}>{copy.settings.delete}</button>
                 {savedNote && <p className="text-base">{savedNote}</p>}
               </div>
             )}
@@ -894,8 +774,8 @@ export function NextApp() {
             {sheet === "settings" && confirmDelete && (
               <div className="flex flex-col gap-3">
                 <p className="text-base leading-relaxed">{copy.settings.deleteHelp}</p>
-                <button type="button" className="bn-btn bn-btn-primary" onClick={() => void deleteAll()}>{copy.settings.deleteConfirm}</button>
-                <button type="button" className="bn-btn bn-btn-quiet" onClick={() => setConfirmDelete(false)}>{copy.cancel}</button>
+                <button type="button" className="bn-btn bn-btn-danger" onClick={() => void deleteAll()}>{copy.settings.deleteConfirm}</button>
+                <button type="button" className="bn-btn bn-btn-tonal" onClick={() => setConfirmDelete(false)}>{copy.cancel}</button>
               </div>
             )}
 
@@ -903,14 +783,19 @@ export function NextApp() {
               <>
                 <p className="mb-4 text-base leading-relaxed">{copy.notes.help}</p>
                 <ol className="flex flex-col gap-4">
-                  {critique.reshootSteps.map((item, index) => (
+                  {(voice?.steps ?? critique.reshootSteps).map((item, index) => (
                     <li key={item.title} className="text-base leading-relaxed">
                       <span className="bn-serif block text-[1.25rem]">{index + 1}. {item.title}</span>
                       <span className="mt-1 block">{item.detail}</span>
                     </li>
                   ))}
                 </ol>
-                <p className="mt-4 text-base leading-relaxed">{critique.scene.light}. {critique.topFix}</p>
+                {voice?.camera && (
+                  <details className="mt-5">
+                    <summary className="bn-btn bn-btn-tonal cursor-pointer">{copy.camera}</summary>
+                    <p className="mt-3 text-base leading-relaxed">{voice.camera}</p>
+                  </details>
+                )}
               </>
             )}
           </div>

@@ -173,4 +173,226 @@ export const copy = {
     samplesHelp: "This removes the eight example photos from this phone.",
   },
   micError: "The microphone is not available. You can type instead.",
+  more: {
+    label: "More",
+    newPhoto: "New photo",
+  },
+  camera: "Camera settings",
+  guide: {
+    works: "What works",
+    improve: "One thing to improve",
+    more: "One more thing",
+    try: "Try it",
+    next: "Next time",
+    nextBtn: "Next",
+    save: "Save notes",
+    saved: "Saved.",
+    past: "See past photos",
+    openPhoto: "Open the photo",
+    showAll: "Show all marks",
+  hideMarks: "Hide other marks",
+  endTitle: "That's the sitting.",
+  },
 } as const;
+
+export const guideTools: Record<string, { headline: string; body: string }> = {
+  crop: { headline: "Keep the part that matters.", body: "Move the frame with the arrows. Compare to see the change." },
+  thirds: { headline: "See where the subject sits.", body: "The lines split the photo into three. Notice what falls in the middle." },
+  horizon: { headline: "Check the far line.", body: "This is where the land or water meets the sky." },
+  light: { headline: "See where the light comes from.", body: "The line shows the light. It is not a score." },
+  "eye-line": { headline: "Look along the eyes.", body: "The line sits at the height of the eyes." },
+  attention: { headline: "Follow the path of the eye.", body: "The dots show where the eye stops." },
+  separation: { headline: "See the subject on its own.", body: "The rest of the photo is only the setting." },
+};
+
+export const guideFixes: Record<string, { improve: { headline: string; body: string }; more?: { headline: string; body: string } }> = {
+  "01": {
+    improve: { headline: "The knight is too small here.", body: "Most of the photo is empty wall." },
+    more: { headline: "The light on the toy is flat.", body: "Light from the front hides the round shape." },
+  },
+  "02": {
+    improve: { headline: "The bottle pulls you away.", body: "The bright bottle fights with the calm statue." },
+    more: { headline: "The edges cut the objects.", body: "The bottle top and the statue base are sliced off." },
+  },
+  "03": {
+    improve: { headline: "The dark ceiling takes the top.", body: "It fills the photo and does not add much." },
+    more: { headline: "The person is very small.", body: "Someone closer to the light would make a clearer moment." },
+  },
+  "04": {
+    improve: { headline: "Too much empty grass above.", body: "The dog sits low, and the paws are near the bottom." },
+    more: { headline: "The ball is hard to see.", body: "Grass covers the ball by the front paw." },
+  },
+  "05": {
+    improve: { headline: "The mountain takes the top.", body: "Tilt down so the people and the path lead the photo." },
+  },
+  "06": {
+    improve: { headline: "The red flag covers the lake.", body: "Step past it so the two people can hold the photo." },
+    more: { headline: "The sign pulls the eye.", body: "Shift until the sign leaves the frame." },
+  },
+  "07": {
+    improve: { headline: "The dock is bigger than the people.", body: "Step closer and get lower so they fill more of the photo." },
+    more: { headline: "The busy beach pulls the eye.", body: "Shift so open water sits behind the two people." },
+  },
+  "08": {
+    improve: { headline: "The right edge cuts the pile.", body: "Step back so the logs end inside the photo." },
+    more: { headline: "The road does not belong.", body: "Tilt up a little so the grey road leaves the frame." },
+  },
+};
+
+export interface SampleVoice {
+  headline: string;
+  line: string;
+  body: string;
+  camera: string | null;
+  steps: Array<{ title: string; detail: string }>;
+  views: Partial<Record<string, { headline: string; body: string }>>;
+}
+
+/** Short, plain lines for the eight sample photos. */
+export const sampleVoice: Record<string, SampleVoice> = {
+  "01": {
+    headline: "The knight is too small here.",
+    line: "The toy is sharp, and the wall is empty.",
+    body: "Move closer so the knight fills the photo. Light from the side will show its shape.",
+    camera: "The camera stayed open for a short moment indoors. Hold it still, or rest it, so the photo stays sharp.",
+    steps: [
+      { title: "Move closer", detail: "Walk in until the knight fills most of the height." },
+      { title: "Light one side", detail: "Put a lamp to the side so a soft shadow shows the shape." },
+      { title: "Stay level with the face", detail: "Hold the camera at the face so the ceiling stays out." },
+      { title: "Leave the empty wall out", detail: "Keep the knight and the string. Leave the bare wall out." },
+    ],
+    views: {
+      attention: { headline: "The knight is too small here.", body: "The face is sharp. The empty wall makes the toy look lost." },
+      separation: { headline: "The knight is the subject.", body: "The wall around it is only the background." },
+      thirds: { headline: "The knight sits in the middle.", body: "A small subject in the centre gets lost on a big wall." },
+      crop: { headline: "Keep the knight. Lose the wall.", body: "A tighter frame leaves the empty wall out." },
+    },
+  },
+  "02": {
+    headline: "The bottle pulls you from the statue.",
+    line: "Side light shows the statue. The bottle gets in the way.",
+    body: "The light on the face is good. The bright bottle on the left takes the eye away.",
+    camera: "The camera stayed open long enough that a small shake can blur the photo. Rest it on a table.",
+    steps: [
+      { title: "Move the bottle", detail: "Take the blue bottle out of the photo so the statue stands alone." },
+      { title: "Face the statue", detail: "Stand in front, with the camera level with the face." },
+      { title: "Keep the side light", detail: "Leave the soft light coming from the left." },
+      { title: "Show the whole statue", detail: "Step back so the head and the base are both inside the photo." },
+    ],
+    views: {
+      attention: { headline: "The bottle pulls you from the statue.", body: "The eye hits the bright bottle before the calm face." },
+      separation: { headline: "The statue is the subject.", body: "The bottle is a second subject fighting for attention." },
+      light: { headline: "Light from the left shows the face.", body: "The right side falls into soft shadow, so the face has shape." },
+      crop: { headline: "Keep the statue. Leave the bottle.", body: "A frame on the statue drops the bottle at the left." },
+    },
+  },
+  "03": {
+    headline: "The bright opening is the picture.",
+    line: "Dark walls lead the eye to a bright path.",
+    body: "The brick makes a frame. The dark ceiling takes too much of the photo.",
+    camera: "A fast shutter keeps a walking person sharp. You already have enough speed for that.",
+    steps: [
+      { title: "Step toward the light", detail: "Walk forward so the bright opening gets larger." },
+      { title: "Tilt down a little", detail: "Drop the dark ceiling and show more of the path." },
+      { title: "Wait for a person", detail: "Take the photo when someone passes through the light." },
+      { title: "Keep a little brick", detail: "Leave enough wall at the sides to frame the bright path." },
+    ],
+    views: {
+      attention: { headline: "The bright opening is the picture.", body: "The eye travels from the dark ceiling to the light at the end." },
+      thirds: { headline: "The opening sits near the middle.", body: "The dark top half does not add much." },
+      light: { headline: "The light is outside the tunnel.", body: "Daylight sits in the opening. The brick stays in shadow." },
+      crop: { headline: "Lose some ceiling. Keep the light.", body: "A lower frame shows more path and less empty dark." },
+    },
+  },
+  "04": {
+    headline: "The dog's eyes hold the photo.",
+    line: "A clear look, with empty grass above the head.",
+    body: "Get the camera down to the eyes, and leave less empty grass above.",
+    camera: "ISO 6400 makes the grass look grainy. A lower number, such as 800, needs more light. Open the lens wider than f/8 so more light comes in.",
+    steps: [
+      { title: "Get lower", detail: "Lie in the grass so the camera is level with the dog's eyes." },
+      { title: "Leave room below", detail: "Keep the paws and the ball in the photo." },
+      { title: "Wait for the look", detail: "Take the photo when the dog looks at you and stays still." },
+      { title: "Keep the light in front", detail: "Soft light on the face is enough. You do not need a hard sun." },
+    ],
+    views: {
+      attention: { headline: "The dog's eyes hold the photo.", body: "The look is sharp. Empty grass above pushes the dog down." },
+      separation: { headline: "The dog is the subject.", body: "The grass is only the place around the dog." },
+      "eye-line": { headline: "Bring the camera down to the eyes.", body: "The camera looks slightly down. Level with the eyes feels shared." },
+      light: { headline: "The light on the dog is flat.", body: "It is even, with no bright spot in the eyes." },
+      crop: { headline: "Keep the dog. Lose empty grass.", body: "A lower frame keeps the paws and drops the empty top." },
+    },
+  },
+  "05": {
+    headline: "The path leads to the two people.",
+    line: "Long shadows on the path. The mountain takes the top.",
+    body: "The shadows are strong. Tilt down so the dark mountain does not fill the top.",
+    camera: "A fast shutter keeps walking people sharp in bright sun. This photo already does that.",
+    steps: [
+      { title: "Step closer", detail: "Stand a few steps nearer, still behind the two people." },
+      { title: "Wait for the curve", detail: "Take the photo when their shadows fall cleanly on the path." },
+      { title: "Keep the sun in front", detail: "The light from ahead is what makes the long shadows." },
+      { title: "Tilt down", detail: "Cut the dark mountain. Keep the path, the people, and the lake." },
+    ],
+    views: {
+      attention: { headline: "The path leads to the two people.", body: "The eye follows the path, then the people, then their shadows." },
+      horizon: { headline: "The far shore is the horizon.", body: "It sits where the lake meets the mountain." },
+      thirds: { headline: "The people sit low in the frame.", body: "The dark mountain takes the upper half." },
+      light: { headline: "Sun from ahead makes long shadows.", body: "The shadows on the pale path are the strong part." },
+    },
+  },
+  "06": {
+    headline: "The red flag covers the lake.",
+    line: "Two people by the water. A red flag covers the left.",
+    body: "Step past the flag, and shift so the sign leaves the frame.",
+    camera: "A middle opening of the lens, around f/5.6, keeps both the people and the mountains sharp.",
+    steps: [
+      { title: "Step past the flag", detail: "Walk forward until the red flag is behind you." },
+      { title: "Shift left", detail: "Move so the sign on the right leaves the photo." },
+      { title: "Wait for the quiet", detail: "Take the photo when they look out over the water." },
+      { title: "Keep the far shore level", detail: "Let the line of the lake sit calmly across the photo." },
+    ],
+    views: {
+      attention: { headline: "The red flag covers the lake.", body: "The eye hits the flag before the two people." },
+      separation: { headline: "The two people are the subject.", body: "The flag and the sign compete with them." },
+      "eye-line": { headline: "They look out across the water.", body: "The line of their gaze is the quiet moment." },
+      light: { headline: "Afternoon sun is clear and hard.", body: "It shows the dock, the water, and the mountains." },
+    },
+  },
+  "07": {
+    headline: "The dock is bigger than the people.",
+    line: "The couple is small at the end of a wide dock.",
+    body: "Step onto the dock and get lower so the two people fill more of the photo.",
+    camera: "A middle opening of the lens, around f/5.6, keeps the people and the mountain both sharp.",
+    steps: [
+      { title: "Step onto the dock", detail: "Walk forward so the grass at the bottom leaves the photo." },
+      { title: "Get lower", detail: "Crouch so you look across the dock toward the two people." },
+      { title: "Shift right", detail: "Put open water behind them, not the busy beach." },
+      { title: "Wait for a turn", detail: "Take the photo when they turn toward each other." },
+    ],
+    views: {
+      attention: { headline: "The dock is bigger than the people.", body: "The eye crosses a wide empty dock before it finds them." },
+      horizon: { headline: "The far shore sits high in the frame.", body: "The people are small against the water and the mountain." },
+      thirds: { headline: "The people are small in the middle.", body: "The boards lead to them, then the empty dock takes over." },
+      light: { headline: "Sun from above lights their backs.", body: "They stand out against the darker mountain." },
+    },
+  },
+  "08": {
+    headline: "Side light shows each cut log.",
+    line: "The round ends glow. The right edge cuts the pile.",
+    body: "Step back and a little right so the pile ends inside the photo.",
+    camera: "A middle opening of the lens, around f/5.6, keeps the whole pile sharp from front to back.",
+    steps: [
+      { title: "Step back", detail: "Take a few steps back and shift right so the pile ends in the frame." },
+      { title: "Wait for even light", detail: "Take the photo when the sun hits the cut ends evenly." },
+      { title: "Keep the low sun", detail: "Side light is what makes each round end clear." },
+      { title: "Leave the road out", detail: "Tilt up a little so the grey road at the bottom is gone." },
+    ],
+    views: {
+      attention: { headline: "Side light shows each cut log.", body: "The eye follows the round ends from the lower left to the upper right." },
+      separation: { headline: "The pile of logs is the subject.", body: "The trees and the road are only the setting." },
+      light: { headline: "Low sun hits the cut ends.", body: "The faces are bright and the gaps stay dark." },
+      thirds: { headline: "The top of the pile cuts across.", body: "That angle leads the eye along the stack." },
+    },
+  },
+};
