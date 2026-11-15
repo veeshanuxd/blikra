@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Volleybros — Final Tournament</title>
+  <meta name="description" content="Volleybros Final Tournament photo album — Almere, November 2026." />
+  <meta property="og:title" content="Volleybros — Final Tournament" />
+  <meta property="og:description" content="The full photo album from the Volleybros final tournament in Almere." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand-mark" href="#top">Volleybros</a>
+    <a class="top-link" href="#album">Album</a>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-label="Volleybros Final Tournament">
+      <div class="hero-media" id="heroMedia" role="img" aria-label="Volleybros team celebrating on court"></div>
+      <div class="hero-veil"></div>
+      <div class="hero-copy">
+        <p class="brand">Volleybros</p>
+        <h1>Final Tournament</h1>
+        <p class="lede">Almere · November 2026 — every spike, huddle, and trophy from the final.</p>
+        <div class="cta-row">
+          <a class="cta" href="#album">Browse the album</a>
+          <a class="cta cta-ghost" href="https://drive.google.com/drive/folders/1h8RA2ALtryxO3zlJLIcqGq9EYGGJElZl?usp=sharing" target="_blank" rel="noopener">Open in Drive</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="album" id="album">
+      <div class="album-head">
+        <h2>Match day album</h2>
+        <p id="photoCount">Loading photos…</p>
+      </div>
+      <div class="grid" id="grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><strong>Volleybros</strong> · Almere</p>
+    <p>Share this page — built for the final tournament crew.</p>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lb-close" type="button" aria-label="Close">Close</button>
+    <button class="lb-nav prev" type="button" aria-label="Previous">‹</button>
+    <img id="lbImage" alt="" />
+    <button class="lb-nav next" type="button" aria-label="Next">›</button>
+    <p class="lb-caption" id="lbCaption"></p>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
