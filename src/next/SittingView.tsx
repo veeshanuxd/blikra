@@ -86,7 +86,7 @@ export function SittingView({
   }, [noteClose]);
 
   useEffect(() => {
-    if (panel) closeRef.current?.focus();
+    if (panel) closeRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
   }, [panel]);
 
   useEffect(() => {
@@ -207,7 +207,6 @@ export function SittingView({
                 type="button"
                 className={`bn-note-dot${note.kind === "improve" ? " is-improve" : ""}${kept.has(note.id) ? " is-kept" : ""}${seen.has(index) ? " is-seen" : ""}${index === 0 && !seen.has(0) ? " is-start" : ""}`}
                 style={{ left: `${note.x * 100}%`, top: `${note.y * 100}%` }}
-                aria-label={`Note ${index + 1} of ${notes.length}, ${noteKindLabel(note.kind)}${seen.has(index) ? ", seen" : ""}: ${note.headline}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   openNote(index, event.currentTarget);
@@ -215,6 +214,7 @@ export function SittingView({
               >
                 <span className="bn-note-face">{index + 1}</span>
                 {index === 0 && !seen.has(0) && <span className="bn-start">{copy.guide.startHere}</span>}
+                <span className="sr-only">{`. Note ${index + 1} of ${notes.length}, ${noteKindLabel(note.kind)}${seen.has(index) ? ", seen" : ""}: ${note.headline}`}</span>
               </button>
             ))}
             {panel?.mode === "ask" && (
