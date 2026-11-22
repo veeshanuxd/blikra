@@ -72,6 +72,7 @@ const request = (partial: Partial<CritiqueRequest> = {}): CritiqueRequest => ({
     improve: [],
     improveNote: "",
     introSeen: true,
+    keptChoices: [],
   },
   ...partial,
 });

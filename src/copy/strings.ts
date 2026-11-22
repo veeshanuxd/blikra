@@ -193,8 +193,33 @@ export const copy = {
     showAll: "Show all marks",
   hideMarks: "Hide other marks",
     endTitle: "You're done with this photo.",
+    ask: "Ask",
+    list: "List notes",
+    listTitle: "Notes on this photo",
+    worksWell: "Works well",
+    tryThis: "Try this",
+    nextNote: "Next note",
+    previous: "Previous",
+    nextTime: "Next time",
+    done: "Done",
+    startHere: "Start here",
+    want: "Did you want it this way?",
+    yes: "Yes, on purpose",
+    no: "No",
+    kept: "Got it. I will not count this against you.",
+    pattern: "Pattern",
+    sampleOnly: "In a sample I can only show the saved notes.",
+    askTitle: "This spot",
   },
 } as const;
+
+export function notesPrompt(count: number): string {
+  return `${count} ${count === 1 ? "note" : "notes"} on your photo. Tap 1 to start.`;
+}
+
+export function notesSeen(seen: number, count: number): string {
+  return `Seen ${seen} of ${count}`;
+}
 
 export const guideTools: Record<string, { headline: string; body: string }> = {
   crop: { headline: "Keep the part that matters.", body: "Move the frame with the arrows. Compare to see the change." },

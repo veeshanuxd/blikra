@@ -100,6 +100,8 @@ export function NextApp() {
   const [disagreed, setDisagreed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const noteOpen = useRef(false);
+  const [noteClose, setNoteClose] = useState(0);
   const sharePlace = useRef(settings.sharePlace);
 
   const speech = useSpeechInput((transcript) => {
@@ -128,6 +130,11 @@ export function NextApp() {
       depth.current = Math.max(0, depth.current - 1);
       setSheet((current) => {
         if (current) return null;
+        if (noteOpen.current) {
+          noteOpen.current = false;
+          setNoteClose((count) => count + 1);
+          return null;
+        }
         setPhase("invite");
         setPhoto(null);
         setCritique(null);
@@ -590,24 +597,17 @@ export function NextApp() {
           alt={sample?.alt ?? copy.landing.yourPhoto}
           critique={critique}
           voice={voice}
-          centered={Boolean(sample?.centered)}
           looking={phase === "looking"}
           failed={failed}
           notice={notice}
-          spots={sample?.spots ?? []}
           sampleId={sample?.id}
-          onRetry={() => openSheet("samples")}
-          onNew={() => {
-            if (depth.current > 0) requestBack();
-            else {
-              setPhase("invite");
-              setPhoto(null);
-              setCritique(null);
-              setDemo(false);
-              setSampleId(null);
-            }
+          noteClose={noteClose}
+          onNoteActive={(open) => {
+            noteOpen.current = open;
           }}
-          onHistory={() => openSheet("history")}
+          pushLayer={pushLayer}
+          requestBack={requestBack}
+          onRetry={() => openSheet("samples")}
         />
       )}
 
@@ -695,6 +695,9 @@ export function NextApp() {
                 }}
               >
                 <p className="text-base leading-relaxed">{copy.profile.strength}</p>
+                {profileNotes.keptChoices.length > 0 && (
+                  <p className="text-base leading-relaxed">{profileNotes.keptChoices.join(" ")}</p>
+                )}
                 {history.some((item) => item.sample && item.id === "sample-01") && settings.keepCenterHabit && (
                   <p className="text-base leading-relaxed">{copy.beats.habit}</p>
                 )}

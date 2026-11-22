@@ -49,6 +49,8 @@ export interface UserProfile {
   improve: string[];
   improveNote: string;
   introSeen: boolean;
+  /** Improve notes the photographer chose to keep. */
+  keptChoices: string[];
 }
 
 export interface CritiqueRequest {
@@ -173,5 +175,6 @@ export const EMPTY_PROFILE: UserProfile = {
   lovesNote: "",
   improve: [],
   improveNote: "",
-  introSeen: false,
-};
+    introSeen: false,
+    keptChoices: [],
+  };

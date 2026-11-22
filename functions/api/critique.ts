@@ -65,6 +65,7 @@ function readProfile(value: unknown, level: ExperienceLevel): UserProfile {
     improve: list(source.improve),
     improveNote: asString(source.improveNote) ?? "",
     introSeen: true,
+    keptChoices: [],
   };
 }
 

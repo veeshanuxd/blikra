@@ -1,10 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { Critique, InstrumentId, Region } from "../critique/types";
-import { copy, type SampleVoice } from "../copy/strings";
-import type { Spot } from "./samples";
+import type { Critique, Region } from "../critique/types";
+import { copy, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
+import { loadProfile, saveProfile } from "../storage/profile";
 import { SeeingLayer } from "./SeeingLayer";
-import { buildSitting } from "./sitting";
-import { instrumentsFor } from "./script";
+import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
+
+type Panel =
+  | { mode: "note" | "tool"; index: number }
+  | { mode: "list" }
+  | { mode: "shoot" }
+  | { mode: "ask"; x: number; y: number; text: string }
+  | null;
 
 function fitBox(container: HTMLElement, image: HTMLImageElement) {
   const cw = container.clientWidth || 1;
@@ -20,305 +26,392 @@ export function SittingView({
   alt,
   critique,
   voice,
-  centered,
   looking,
   failed,
   notice,
-  spots,
   sampleId,
+  noteClose,
+  onNoteActive,
+  pushLayer,
+  requestBack,
   onRetry,
-  onNew,
-  onHistory,
 }: {
   photo: string;
   alt: string;
   critique: Critique | null;
   voice?: SampleVoice;
-  centered: boolean;
   looking: boolean;
   failed: boolean;
   notice: string | null;
-  spots: Spot[];
   sampleId?: string;
+  noteClose: number;
+  onNoteActive: (open: boolean) => void;
+  pushLayer: () => void;
+  requestBack: () => void;
   onRetry: () => void;
-  onNew: () => void;
-  onHistory: () => void;
 }) {
-  const steps = useMemo(() => (critique ? buildSitting(critique, voice, sampleId) : []), [critique, voice, sampleId]);
-  const [index, setIndex] = useState(0);
-  const [compact, setCompact] = useState(false);
-  const [whyOpen, setWhyOpen] = useState(false);
-  const [askOpen, setAskOpen] = useState(false);
-  const [purpose, setPurpose] = useState(false);
-  const [full, setFull] = useState(false);
-  const [showAll, setShowAll] = useState(false);
-  const [comparing, setComparing] = useState(false);
+  const notes = useMemo(() => (critique && !looking ? buildNotes(sampleId) : []), [critique, looking, sampleId]);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [seen, setSeen] = useState<Set<number>>(new Set());
+  const [kept, setKept] = useState<Set<string>>(new Set());
+  const [asking, setAsking] = useState(false);
+  const [shift, setShift] = useState(0);
   const [crop, setCrop] = useState<Region>({ x: 0.08, y: 0.12, width: 0.84, height: 0.76 });
+  const [comparing, setComparing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [tapNote, setTapNote] = useState<string | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const fullRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
   const [fit, setFit] = useState({ left: 0, top: 0, width: 0, height: 0 });
-  const [fullFit, setFullFit] = useState({ left: 0, top: 0, width: 0, height: 0 });
-
-  const ended = critique != null && index >= steps.length;
-  const step = ended ? null : steps[index] ?? null;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const layer = useRef(false);
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    setIndex(0);
-    setCompact(false);
-    setWhyOpen(false);
-    setAskOpen(false);
-    setPurpose(false);
+    setPanel(null);
+    setSeen(new Set());
+    setAsking(false);
+    setShift(0);
     setSaved(false);
-    setTapNote(null);
+    layer.current = false;
     if (critique?.cropSuggestion) setCrop(critique.cropSuggestion);
+    setKept(new Set(loadProfile().keptChoices));
   }, [critique]);
 
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions & { focusVisible?: boolean });
-  }, [index, critique]);
+    if (!noteClose) return;
+    setPanel(null);
+    setAsking(false);
+    layer.current = false;
+    const back = returnFocus.current;
+    window.setTimeout(() => back?.focus({ preventScroll: true, focusVisible: false } as FocusOptions), 0);
+  }, [noteClose]);
+
+  useEffect(() => {
+    if (panel) closeRef.current?.focus();
+  }, [panel]);
 
   useEffect(() => {
     const image = new Image();
-    imageRef.current = image;
     const place = () => {
       if (stageRef.current && image.naturalWidth) setFit(fitBox(stageRef.current, image));
-      if (fullRef.current && image.naturalWidth) setFullFit(fitBox(fullRef.current, image));
     };
     image.onload = place;
     image.src = photo;
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [photo, compact, full]);
+  }, [photo]);
 
-  function go(next: number) {
-    setWhyOpen(false);
-    setAskOpen(false);
-    setTapNote(null);
-    setComparing(false);
-    setIndex(next);
-    const scroller = document.getElementById("advice");
-    if (scroller) scroller.scrollTop = 0;
-    setCompact(false);
+  useEffect(() => {
+    if (!panel || panel.mode === "list" || panel.mode === "shoot" || panel.mode === "ask") {
+      setShift(0);
+      return;
+    }
+    const note = notes[panel.index];
+    if (!note || fit.height === 0) {
+      setShift(0);
+      return;
+    }
+    const dotY = fit.top + note.y * fit.height;
+    const visibleBottom = window.innerHeight * 0.55 - 28;
+    setShift(dotY > visibleBottom ? visibleBottom - 40 - dotY : 0);
+  }, [panel, notes, fit]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && layer.current) {
+        event.preventDefault();
+        requestBack();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  function openLayer() {
+    if (layer.current) return;
+    layer.current = true;
+    onNoteActive(true);
+    pushLayer();
   }
 
-  function saveNotes() {
-    const lines = (voice?.steps ?? critique?.reshootSteps ?? []).map((item, i) => `${i + 1}. ${item.title}. ${item.detail}`);
-    localStorage.setItem("blikra.saved_notes", JSON.stringify({ at: new Date().toISOString(), lines }));
-    setSaved(true);
-    go(steps.length);
+  function closePanel() {
+    if (layer.current) requestBack();
   }
 
-  const marks = showAll && critique ? instrumentsFor(critique) : step?.instrument ? [step.instrument] : [];
+  function openNote(index: number, from?: HTMLElement | null) {
+    returnFocus.current = from ?? (document.getElementById(`note-dot-${index}`) as HTMLElement | null);
+    openLayer();
+    setPanel({ mode: "note", index });
+    setSeen((current) => new Set(current).add(index));
+    setAsking(false);
+  }
+
+  function keepNote(note: PhotoNote) {
+    const profile = loadProfile();
+    const next = profile.keptChoices.includes(note.headline) ? profile.keptChoices : [...profile.keptChoices, note.headline];
+    saveProfile({ ...profile, keptChoices: next });
+    setKept((current) => new Set(current).add(note.id));
+  }
+
+  function onPhotoClick(event: React.MouseEvent<HTMLDivElement>) {
+    if (!asking || fit.width === 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    let best = 0;
+    let bestDist = Infinity;
+    notes.forEach((note, index) => {
+      const dist = Math.hypot(note.x - x, note.y - y);
+      if (dist < bestDist) {
+        best = index;
+        bestDist = dist;
+      }
+    });
+    if (notes.length && bestDist < 0.16) {
+      openNote(best);
+      return;
+    }
+    openLayer();
+    setPanel({ mode: "ask", x, y, text: copy.guide.sampleOnly });
+    setAsking(false);
+  }
+
+  const active = panel && (panel.mode === "note" || panel.mode === "tool") ? notes[panel.index] : null;
+  const seenCount = seen.size;
 
   return (
-    <div className="bn-sitting">
-      <div className={`bn-stage${compact ? " is-compact" : ""}${step?.kind === "try" ? " is-try" : ""}`}>
-        <div ref={stageRef} className="relative h-full w-full">
-          {fit.width > 0 && (
-            <button
-              type="button"
-              className="absolute"
-              style={{ left: fit.left, top: fit.top, width: fit.width, height: fit.height }}
-              aria-label={copy.guide.openPhoto}
-              onClick={() => setFull(true)}
-            >
-              <img src={photo} alt={alt} className="h-full w-full object-fill" />
-              {looking && (
-                <>
-                  <div className="bn-focus" aria-hidden="true" />
-                  <div className="bn-scan" aria-hidden="true" />
-                </>
-              )}
-              {critique && step && (step.instrument || step.ring) && !comparing && (
-                <SeeingLayer
-                  critique={critique}
-                  instrument={step.instrument ?? "attention"}
-                  crop={crop}
-                  comparing={false}
-                  reveal={1}
-                  ring={step.ring}
-                />
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div
-        id="advice"
-        className="bn-advice"
-        onScroll={(event) => {
-          const next = event.currentTarget.scrollTop > 28;
-          if (next !== compact) setCompact(next);
-        }}
-      >
-        {looking && <h2 className="bn-serif text-[1.7rem] leading-snug">{copy.looking}</h2>}
-        {failed && (
-          <>
-            <h2 className="bn-serif text-[1.7rem] leading-snug">{copy.failed.title}</h2>
-            {notice && <p className="mt-2 text-base leading-relaxed">{notice}</p>}
-          </>
-        )}
-        {step && (
-          <>
-            <p className="text-base">{`Step ${index + 1} of ${steps.length}`}</p>
-            <div className="mt-2 flex gap-2" aria-hidden="true">
-              {steps.map((item, dot) => (
-                <span key={item.kind + dot} className={dot === index ? "bn-dot is-on" : "bn-dot"} />
-              ))}
-            </div>
-            <h2 ref={headingRef} tabIndex={-1} className="bn-serif mt-3 text-[1.7rem] leading-snug outline-none">
-              {step.label}
-            </h2>
-            <p className="mt-2 text-base leading-relaxed">{tapNote ?? step.headline}</p>
-            {!tapNote && <p className="mt-2 text-base leading-relaxed">{step.body}</p>}
-            {whyOpen && step.why && <p className="mt-3 text-base leading-relaxed">{step.why}</p>}
-            {purpose && step.kind === "improve" && <p className="mt-3 text-base leading-relaxed">{copy.trust.eyeLineNoted}</p>}
-            {centered && step.kind === "improve" && (
-              <p className="bn-callout mt-3 text-base leading-relaxed">{copy.beats.habit}</p>
+    <div className="bn-photo">
+      <div ref={stageRef} className="bn-stage-full">
+        {fit.width > 0 && (
+          <div
+            className="bn-photo-layer"
+            style={{ left: fit.left, top: fit.top, width: fit.width, height: fit.height, transform: `translateY(${shift}px)` }}
+            onClick={onPhotoClick}
+          >
+            <img src={photo} alt={alt} className="h-full w-full object-fill" />
+            {looking && (
+              <>
+                <div className="bn-focus" aria-hidden="true" />
+                <div className="bn-scan" aria-hidden="true" />
+              </>
             )}
-            {step.kind === "try" && step.instrument === "crop" && (
-              <div className="mt-4 flex flex-col gap-3">
-                <button
-                  type="button"
-                  className={comparing ? "bn-btn bn-btn-primary w-full" : "bn-btn bn-btn-tonal w-full"}
-                  aria-pressed={comparing}
-                  onClick={() => setComparing((value) => !value)}
-                >
-                  {comparing ? copy.tools.compareOn : copy.tools.compare}
-                </button>
-                <div className="flex flex-col items-center gap-1">
-                  <div className="bn-pad" role="group" aria-label="Move the frame">
-                    {(
-                      [
-                        ["is-up", copy.tools.up, 0, -0.04, crop.y <= 0.001],
-                        ["is-left", copy.tools.left, -0.04, 0, crop.x <= 0.001],
-                        ["is-right", copy.tools.right, 0.04, 0, crop.x >= Math.max(0, 1 - crop.width) - 0.001],
-                        ["is-down", copy.tools.down, 0, 0.04, crop.y >= Math.max(0, 1 - crop.height) - 0.001],
-                      ] as const
-                    ).map(([place, label, dx, dy, ended]) => (
-                      <button
-                        key={label}
-                        type="button"
-                        className={`bn-icon ${place}`}
-                        aria-label={ended ? `${label}. ${copy.tools.endOfFrame}` : label}
-                        disabled={ended}
-                        onClick={() => setCrop((current) => ({
-                          ...current,
-                          x: Math.min(Math.max(0, 1 - current.width), Math.max(0, current.x + dx)),
-                          y: Math.min(Math.max(0, 1 - current.height), Math.max(0, current.y + dy)),
-                        }))}
-                      >
-                        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-                          {place === "is-up" && <path d="M11 5 L6 12 H16 Z" fill="currentColor" />}
-                          {place === "is-right" && <path d="M17 11 L10 6 V16 Z" fill="currentColor" />}
-                          {place === "is-left" && <path d="M5 11 L12 6 V16 Z" fill="currentColor" />}
-                          {place === "is-down" && <path d="M11 17 L6 10 H16 Z" fill="currentColor" />}
-                        </svg>
-                      </button>
-                    ))}
-                  </div>
-                  <button type="button" className="bn-text" onClick={() => critique?.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
-                </div>
-              </div>
+            {critique && active?.instrument && panel?.mode === "note" && (
+              <SeeingLayer critique={critique} instrument={active.instrument} crop={crop} comparing={false} reveal={1} />
             )}
-            {step.kind === "next" && (
-              <ol className="mt-3 flex flex-col gap-3">
-                {(voice?.steps ?? critique?.reshootSteps ?? []).map((item, itemIndex) => (
-                  <li key={item.title} className="text-base leading-relaxed">
-                    <span className="block">{itemIndex + 1}. {item.title}</span>
-                    <span className="mt-1 block">{item.detail}</span>
-                  </li>
-                ))}
-              </ol>
+            {critique && panel?.mode === "tool" && active?.tool && !comparing && (
+              <SeeingLayer critique={critique} instrument={active.tool === "crop" ? "crop" : active.tool} crop={crop} comparing={false} reveal={1} />
             )}
-            {step.kind === "next" && voice?.camera && (
-              <details className="mt-4">
-                <summary className="bn-btn bn-btn-tonal">{copy.camera}</summary>
-                <p className="mt-2 text-base leading-relaxed">{voice.camera}</p>
-              </details>
+            {notes.map((note, index) => (
+              <button
+                key={note.id}
+                id={`note-dot-${index}`}
+                type="button"
+                className={`bn-note-dot${note.kind === "improve" ? " is-improve" : ""}${kept.has(note.id) ? " is-kept" : ""}${seen.has(index) ? " is-seen" : ""}${index === 0 && !seen.has(0) ? " is-start" : ""}`}
+                style={{ left: `${note.x * 100}%`, top: `${note.y * 100}%` }}
+                aria-label={`Note ${index + 1} of ${notes.length}, ${noteKindLabel(note.kind)}${seen.has(index) ? ", seen" : ""}: ${note.headline}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openNote(index, event.currentTarget);
+                }}
+              >
+                <span className="bn-note-face">{index + 1}</span>
+                {index === 0 && !seen.has(0) && <span className="bn-start">{copy.guide.startHere}</span>}
+              </button>
+            ))}
+            {panel?.mode === "ask" && (
+              <span className="bn-note-dot is-ask" style={{ left: `${panel.x * 100}%`, top: `${panel.y * 100}%` }} aria-hidden="true">
+                <span className="bn-note-face">?</span>
+              </span>
             )}
-            {askOpen && (
-              <div className="mt-3 flex gap-2 overflow-x-auto">
-                {spots.map((spot) => (
-                  <button key={spot.label} type="button" className="bn-btn bn-btn-tonal shrink-0" onClick={() => setTapNote(spot.note)}>{spot.label}</button>
-                ))}
-              </div>
-            )}
-            {step.secondaries.length > 0 && (
-              <div className="mt-4 flex gap-2 overflow-x-auto">
-                {step.secondaries.includes("why") && (
-                  <button type="button" className="bn-text" aria-expanded={whyOpen} onClick={() => setWhyOpen((value) => !value)}>{copy.replies.why}</button>
-                )}
-                {step.secondaries.includes("ask") && spots.length > 0 && (
-                  <button type="button" className="bn-text" aria-expanded={askOpen} onClick={() => setAskOpen((value) => !value)}>{copy.tools.ask}</button>
-                )}
-                {step.secondaries.includes("purpose") && (
-                  <button type="button" className="bn-text" aria-pressed={purpose} onClick={() => setPurpose(true)}>{copy.tools.purpose}</button>
-                )}
-              </div>
-            )}
-          </>
-        )}
-        {ended && (
-          <>
-            <h2 ref={headingRef} tabIndex={-1} className="bn-serif text-[1.7rem] leading-snug outline-none">{copy.guide.endTitle}</h2>
-            <p className="mt-3 text-base leading-relaxed">{saved ? copy.guide.saved : ""} {voice?.line ?? critique?.topFix}</p>
-          </>
-        )}
-        <div className="sr-only" aria-live="polite">
-          {step ? `Step ${index + 1} of ${steps.length}. ${step.label}. ${step.headline}` : ended ? copy.guide.endTitle : ""}
-        </div>
-      </div>
-
-      <div className="bn-dock-bar">
-        {failed && <button type="button" className="bn-btn bn-btn-primary w-full" onClick={onRetry}>{copy.failed.sample}</button>}
-        {step && (
-          <div className="flex gap-2">
-            <button type="button" className="bn-btn bn-btn-tonal" onClick={() => (index === 0 ? onNew() : go(index - 1))}>{copy.back}</button>
-            <button
-              type="button"
-              className="bn-btn bn-btn-primary"
-              style={{ flex: 1, width: "auto" }}
-              onClick={() => (step.kind === "next" ? saveNotes() : go(index + 1))}
-            >
-              {step.kind === "next" ? copy.guide.save : copy.guide.nextBtn}
-            </button>
-          </div>
-        )}
-        {ended && (
-          <div className="flex flex-col gap-2">
-            <button type="button" className="bn-btn bn-btn-tonal w-full" onClick={onHistory}>{copy.guide.past}</button>
-            <button type="button" className="bn-btn bn-btn-primary w-full" onClick={onNew}>{copy.more.newPhoto}</button>
           </div>
         )}
       </div>
 
-      {full && (
-        <div className="bn-full" role="dialog" aria-modal="true" aria-label={alt}>
-          <div ref={fullRef} className="relative min-h-0 flex-1">
-            {fullFit.width > 0 && (
-              <div className="absolute" style={{ left: fullFit.left, top: fullFit.top, width: fullFit.width, height: fullFit.height }}>
-                <img src={photo} alt="" className="h-full w-full object-fill" />
-                {critique && showAll && marks.map((item) => (
-                  <SeeingLayer key={item} critique={critique} instrument={item as InstrumentId} crop={crop} comparing={false} reveal={1} />
-                ))}
-                {critique && !showAll && step && (
-                  <SeeingLayer critique={critique} instrument={step.instrument ?? "attention"} crop={crop} comparing={false} reveal={1} ring={step.ring} />
-                )}
-              </div>
+      {!panel && (
+        <div className="bn-photo-bar">
+          <p className="text-base leading-snug">
+            {failed ? copy.failed.title : looking ? copy.looking : seenCount === 0 ? notesPrompt(notes.length) : notesSeen(seenCount, notes.length)}
+          </p>
+          {failed && notice && <p className="mt-1 text-base">{notice}</p>}
+          <div className="mt-2 flex gap-2">
+            {failed ? (
+              <button type="button" className="bn-btn bn-btn-primary" onClick={onRetry}>{copy.failed.sample}</button>
+            ) : (
+              <>
+                <button type="button" className="bn-btn bn-btn-tonal" aria-pressed={asking} onClick={() => setAsking((value) => !value)}>{copy.guide.ask}</button>
+                <button type="button" className="bn-btn bn-btn-tonal" onClick={() => { openLayer(); setPanel({ mode: "list" }); }}>{copy.guide.list}</button>
+              </>
             )}
-          </div>
-          <div className="flex gap-2 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
-            <button type="button" className="bn-btn bn-btn-tonal" aria-pressed={showAll} onClick={() => setShowAll((value) => !value)}>{showAll ? copy.guide.hideMarks : copy.guide.showAll}</button>
-            <button type="button" className="bn-btn bn-btn-primary" style={{ flex: 1, width: "auto" }} onClick={() => setFull(false)}>{copy.close}</button>
           </div>
         </div>
       )}
+
+      {panel && (
+        <div className="bn-note-sheet" role="dialog" aria-modal="true" aria-labelledby="note-title" onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          const root = event.currentTarget;
+          const items = [...root.querySelectorAll<HTMLElement>("button, summary, input")].filter((item) => !item.hasAttribute("disabled"));
+          if (items.length === 0) return;
+          const first = items[0];
+          const last = items[items.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}>
+          <div className="bn-handle" aria-hidden="true" />
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 id="note-title" className="text-base">
+              {panel.mode === "list" && copy.guide.listTitle}
+              {panel.mode === "shoot" && copy.guide.nextTime}
+              {panel.mode === "ask" && copy.guide.askTitle}
+              {panel.mode === "tool" && copy.guide.try}
+              {panel.mode === "note" && active && noteKindLabel(active.kind)}
+            </h2>
+            <button ref={closeRef} type="button" className="bn-btn bn-btn-tonal" onClick={closePanel}>{copy.close}</button>
+          </div>
+          <div className="bn-note-scroll">
+            {panel.mode === "list" && (
+              <ul className="flex flex-col gap-2">
+                {notes.map((note, index) => (
+                  <li key={note.id}>
+                    <button type="button" className="bn-btn bn-btn-tonal h-auto w-full py-3 text-left" onClick={() => openNote(index)}>
+                      {index + 1}. {noteKindLabel(note.kind)}. {note.headline}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {panel.mode === "ask" && <p className="text-base leading-relaxed">{panel.text}</p>}
+            {panel.mode === "shoot" && (
+              <>
+                <ol className="flex flex-col gap-3">
+                  {(voice?.steps ?? []).map((item, index) => (
+                    <li key={item.title} className="text-base leading-relaxed">
+                      <span className="block">{index + 1}. {item.title}</span>
+                      <span className="mt-1 block">{item.detail}</span>
+                    </li>
+                  ))}
+                </ol>
+                {voice?.camera && (
+                  <details className="mt-4">
+                    <summary className="bn-btn bn-btn-tonal">{copy.camera}</summary>
+                    <p className="mt-2 text-base leading-relaxed">{voice.camera}</p>
+                  </details>
+                )}
+                {saved && <p className="mt-3 text-base">{copy.guide.saved}</p>}
+              </>
+            )}
+            {panel.mode === "tool" && active && (
+              <div className="flex flex-col items-center gap-3">
+                <p className="self-stretch text-base leading-relaxed">{active.headline}</p>
+                {active.tool === "crop" && (
+                  <>
+                    <button type="button" className={comparing ? "bn-btn bn-btn-primary w-full" : "bn-btn bn-btn-tonal w-full"} aria-pressed={comparing} onClick={() => setComparing((value) => !value)}>
+                      {comparing ? copy.tools.compareOn : copy.tools.compare}
+                    </button>
+                    <CropPad crop={crop} setCrop={setCrop} />
+                    <button type="button" className="bn-text" onClick={() => critique?.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
+                  </>
+                )}
+                {active.tool && active.tool !== "crop" && <p className="self-stretch text-base leading-relaxed">{active.body}</p>}
+              </div>
+            )}
+            {panel.mode === "note" && active && (
+              <>
+                <p className="bn-serif text-[1.45rem] leading-snug">{kept.has(active.id) ? copy.guide.kept : active.headline}</p>
+                {!kept.has(active.id) && <p className="mt-3 text-base leading-relaxed">{active.body}</p>}
+                {active.pattern && !kept.has(active.id) && (
+                  <p className="bn-callout mt-3 text-base leading-relaxed"><span className="block">{copy.guide.pattern}</span>{copy.beats.habit}</p>
+                )}
+                {active.kind === "improve" && !kept.has(active.id) && (
+                  <div className="mt-4">
+                    <p className="text-base">{copy.guide.want}</p>
+                    <div className="mt-2 flex flex-col gap-2">
+                      <button type="button" className="bn-btn bn-btn-tonal w-full" onClick={() => keepNote(active)}>{copy.guide.yes}</button>
+                      <button type="button" className="bn-text" onClick={() => undefined}>{copy.guide.no}</button>
+                    </div>
+                  </div>
+                )}
+                {active.tool && !kept.has(active.id) && (
+                  <button type="button" className="bn-btn bn-btn-primary mt-4 w-full" onClick={() => setPanel({ mode: "tool", index: panel.index })}>{copy.guide.try}</button>
+                )}
+              </>
+            )}
+          </div>
+          {panel.mode === "note" && (
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="bn-btn bn-btn-tonal" disabled={panel.index === 0} onClick={() => openNote(panel.index - 1)}>{copy.guide.previous}</button>
+              <button
+                type="button"
+                className="bn-btn bn-btn-primary"
+                style={{ flex: 1, width: "auto" }}
+                onClick={() => (panel.index === notes.length - 1 ? setPanel({ mode: "shoot" }) : openNote(panel.index + 1))}
+              >
+                {panel.index === notes.length - 1 ? copy.guide.nextTime : copy.guide.nextNote}
+              </button>
+            </div>
+          )}
+          {panel.mode === "tool" && (
+            <button type="button" className="bn-btn bn-btn-primary mt-2 w-full" onClick={() => setPanel({ mode: "note", index: panel.index })}>{copy.guide.done}</button>
+          )}
+          {panel.mode === "shoot" && (
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="bn-btn bn-btn-tonal" onClick={() => setPanel({ mode: "note", index: Math.max(0, notes.length - 1) })}>{copy.guide.previous}</button>
+              <button
+                type="button"
+                className="bn-btn bn-btn-primary"
+                style={{ flex: 1, width: "auto" }}
+                onClick={() => {
+                  const lines = (voice?.steps ?? []).map((item, index) => `${index + 1}. ${item.title}. ${item.detail}`);
+                  localStorage.setItem("blikra.saved_notes", JSON.stringify({ at: new Date().toISOString(), lines }));
+                  setSaved(true);
+                }}
+              >
+                {copy.guide.save}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CropPad({ crop, setCrop }: { crop: Region; setCrop: React.Dispatch<React.SetStateAction<Region>> }) {
+  const maxX = Math.max(0, 1 - crop.width);
+  const maxY = Math.max(0, 1 - crop.height);
+  const moves = [
+    ["is-up", copy.tools.up, 0, -0.04, crop.y <= 0.001],
+    ["is-left", copy.tools.left, -0.04, 0, crop.x <= 0.001],
+    ["is-right", copy.tools.right, 0.04, 0, crop.x >= maxX - 0.001],
+    ["is-down", copy.tools.down, 0, 0.04, crop.y >= maxY - 0.001],
+  ] as const;
+  return (
+    <div className="bn-pad" role="group" aria-label="Move the frame">
+      {moves.map(([place, label, dx, dy, ended]) => (
+        <button
+          key={label}
+          type="button"
+          className={place}
+          aria-label={ended ? `${label}. ${copy.tools.endOfFrame}` : label}
+          disabled={ended}
+          onClick={() => setCrop((current) => ({
+            ...current,
+            x: Math.min(Math.max(0, 1 - current.width), Math.max(0, current.x + dx)),
+            y: Math.min(Math.max(0, 1 - current.height), Math.max(0, current.y + dy)),
+          }))}
+        >
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+            {place === "is-up" && <path d="M11 5 L6 12 H16 Z" fill="currentColor" />}
+            {place === "is-right" && <path d="M17 11 L10 6 V16 Z" fill="currentColor" />}
+            {place === "is-left" && <path d="M5 11 L12 6 V16 Z" fill="currentColor" />}
+            {place === "is-down" && <path d="M11 17 L6 10 H16 Z" fill="currentColor" />}
+          </svg>
+        </button>
+      ))}
     </div>
   );
 }

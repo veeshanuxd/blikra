@@ -15,6 +15,7 @@ export function normalizeProfile(value: unknown): UserProfile {
     improve: list(source.improve).slice(0, 8),
     improveNote: typeof source.improveNote === "string" ? source.improveNote.slice(0, 240) : "",
     introSeen: source.introSeen === true,
+    keptChoices: list(source.keptChoices).slice(0, 24),
   };
 }
 

@@ -113,6 +113,7 @@ function buildRequest(input: {
       improve: [],
       improveNote: "",
       introSeen: true,
+      keptChoices: [],
     },
   };
 }

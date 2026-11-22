@@ -349,6 +349,118 @@
   color: #12100e;
 }
 
+.blikra-next .bn-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.blikra-next .bn-stage-full {
+  position: absolute;
+  inset: 0;
+}
+
+.blikra-next .bn-photo-layer {
+  position: absolute;
+  transition: transform 320ms ease;
+}
+
+.blikra-next .bn-note-dot {
+  position: absolute;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+
+.blikra-next .bn-note-face {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #fffaf4;
+  color: #1a1410;
+  font-size: 0.95rem;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  border: 3px solid #2f9e6b;
+}
+
+.blikra-next .bn-note-dot.is-improve .bn-note-face {
+  border-color: #c9842a;
+}
+
+.blikra-next .bn-note-dot.is-kept .bn-note-face {
+  border-color: #c8c2b8;
+}
+
+.blikra-next .bn-note-dot.is-seen .bn-note-face {
+  background: #1a1410;
+  color: #fffaf4;
+}
+
+.blikra-next .bn-start {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #1a1410;
+  color: #fffaf4;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.blikra-next .bn-note-dot.is-start .bn-note-face {
+  animation: bn-pulse 1.2s ease 1;
+}
+
+@keyframes bn-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.blikra-next .bn-photo-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bn-bg, #1a1410) 92%, transparent);
+}
+
+.blikra-next .bn-note-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  height: 45dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--bn-bg, #1a1410);
+  color: var(--bn-ink, #fffaf4);
+}
+
+.blikra-next .bn-note-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .blikra-next .bn-scan,
   .blikra-next .bn-focus,
