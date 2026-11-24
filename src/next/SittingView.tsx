@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Critique, Region } from "../critique/types";
 import { copy, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
 import { loadProfile, saveProfile } from "../storage/profile";
+import { photoShift } from "./frame";
 import { SeeingLayer } from "./SeeingLayer";
 import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
 
@@ -61,6 +62,7 @@ export function SittingView({
   const [saved, setSaved] = useState(false);
   const [fit, setFit] = useState({ left: 0, top: 0, width: 0, height: 0 });
   const stageRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const layer = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -101,18 +103,38 @@ export function SittingView({
   }, [photo]);
 
   useEffect(() => {
-    if (!panel || panel.mode === "list" || panel.mode === "shoot" || panel.mode === "ask") {
-      setShift(0);
-      return;
-    }
-    const note = notes[panel.index];
-    if (!note || fit.height === 0) {
-      setShift(0);
-      return;
-    }
-    const dotY = fit.top + note.y * fit.height;
-    const visibleBottom = window.innerHeight * 0.55 - 28;
-    setShift(dotY > visibleBottom ? visibleBottom - 40 - dotY : 0);
+    const place = () => {
+      const stage = stageRef.current;
+      const sheet = sheetRef.current;
+      if (!panel || !stage || !sheet || fit.height === 0) {
+        setShift(0);
+        return;
+      }
+      const stageBox = stage.getBoundingClientRect();
+      const sheetTop = sheet.getBoundingClientRect().top - stageBox.top;
+      const anchor =
+        panel.mode === "note" || panel.mode === "tool"
+          ? notes[panel.index]
+            ? fit.top + notes[panel.index].y * fit.height
+            : null
+          : panel.mode === "ask"
+            ? fit.top + panel.y * fit.height
+            : null;
+      setShift(photoShift({
+        photoTop: fit.top,
+        photoHeight: fit.height,
+        bandTop: 72,
+        bandBottom: sheetTop - 28,
+        anchorY: anchor,
+      }));
+    };
+    place();
+    const frame = requestAnimationFrame(place);
+    window.addEventListener("resize", place);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", place);
+    };
   }, [panel, notes, fit]);
 
   useEffect(() => {
@@ -246,7 +268,7 @@ export function SittingView({
       )}
 
       {panel && (
-        <div className="bn-note-sheet" role="dialog" aria-modal="true" aria-labelledby="note-title" onKeyDown={(event) => {
+        <div ref={sheetRef} className="bn-note-sheet" role="dialog" aria-modal="true" aria-labelledby="note-title" onKeyDown={(event) => {
           if (event.key !== "Tab") return;
           const root = event.currentTarget;
           const items = [...root.querySelectorAll<HTMLElement>("button, summary, input")].filter((item) => !item.hasAttribute("disabled"));
