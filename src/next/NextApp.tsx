@@ -507,7 +507,69 @@ export function NextApp() {
       style={{ color: palette.ink, ["--bn-ink" as string]: palette.ink, ["--bn-bg" as string]: palette.bg, ["--bn-accent" as string]: palette.accent }}
       ref={frameRef}
     >
-      <a className="sr-only" href="#photo">{copy.skipLink}</a>
+      <header
+        className="absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-3"
+        style={{ paddingTop: "max(0.4rem, env(safe-area-inset-top))" }}
+      >
+        <a className="sr-only" href="#photo">{copy.skipLink}</a>
+        {phase !== "splash" && (
+          <>
+            {phase === "invite" ? (
+              <span className="inline-block h-12 w-12" />
+            ) : (
+              <button
+                type="button"
+                className="bn-icon"
+                aria-label={copy.more.newPhoto}
+                onClick={() => {
+                  buzz();
+                  setMenuOpen(false);
+                  if (depth.current > 0) requestBack();
+                  else {
+                    setPhase("invite");
+                    setPhoto(null);
+                    setCritique(null);
+                    setDemo(false);
+                    setSampleId(null);
+                  }
+                }}
+              >
+                <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                  <path d="M13 4 L6 11 L13 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
+            <div className="relative">
+              <button
+                type="button"
+                className="bn-icon"
+                aria-label={copy.more.label}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  buzz();
+                  setMenuOpen((open) => !open);
+                }}
+              >
+                <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                  <circle cx="5" cy="11" r="1.4" fill="currentColor" />
+                  <circle cx="11" cy="11" r="1.4" fill="currentColor" />
+                  <circle cx="17" cy="11" r="1.4" fill="currentColor" />
+                </svg>
+              </button>
+              {menuOpen && (
+                <div className="bn-menu" role="menu" aria-label={copy.more.label}>
+                  <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("history"); }}>{copy.landing.photos}</button>
+                  <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("profile"); }}>{copy.profile.open}</button>
+                  <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("settings"); }}>{copy.landing.settings}</button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </header>
+
+      <main id="photo" tabIndex={-1} className="absolute inset-0 outline-none">
       <div className="sr-only" aria-live="polite" aria-atomic="true">{phase === "splash" ? copy.splash.status : liveText}</div>
 
       {phase === "splash" && (
@@ -519,67 +581,8 @@ export function NextApp() {
         </div>
       )}
 
-      {phase !== "splash" && (
-        <header
-          className="absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-3"
-          style={{ paddingTop: "max(0.4rem, env(safe-area-inset-top))" }}
-        >
-          {phase === "invite" ? (
-            <span className="inline-block h-12 w-12" />
-          ) : (
-            <button
-              type="button"
-              className="bn-icon"
-              aria-label={copy.more.newPhoto}
-              onClick={() => {
-                buzz();
-                setMenuOpen(false);
-                if (depth.current > 0) requestBack();
-                else {
-                  setPhase("invite");
-                  setPhoto(null);
-                  setCritique(null);
-                  setDemo(false);
-                  setSampleId(null);
-                }
-              }}
-            >
-              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-                <path d="M13 4 L6 11 L13 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          )}
-          <div className="relative">
-            <button
-              type="button"
-              className="bn-icon"
-              aria-label={copy.more.label}
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
-              onClick={() => {
-                buzz();
-                setMenuOpen((open) => !open);
-              }}
-            >
-              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-                <circle cx="5" cy="11" r="1.4" fill="currentColor" />
-                <circle cx="11" cy="11" r="1.4" fill="currentColor" />
-                <circle cx="17" cy="11" r="1.4" fill="currentColor" />
-              </svg>
-            </button>
-            {menuOpen && (
-              <div className="bn-menu" role="menu" aria-label={copy.more.label}>
-                <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("history"); }}>{copy.landing.photos}</button>
-                <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("profile"); }}>{copy.profile.open}</button>
-                <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("settings"); }}>{copy.landing.settings}</button>
-              </div>
-            )}
-          </div>
-        </header>
-      )}
-
       {phase === "invite" && (
-        <main className="relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+        <div className="relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
           <h1 className="bn-serif max-w-[16rem] text-[2.35rem] leading-[1.15]">{copy.landing.title}</h1>
           <div className="mt-8 flex flex-col gap-2">
             <button type="button" className="bn-btn bn-btn-primary" onClick={() => fileRef.current?.click()}>{copy.landing.choose}</button>
@@ -588,7 +591,7 @@ export function NextApp() {
               <button type="button" className="bn-btn bn-btn-tonal" id="try-sample" onClick={() => openSheet("samples")}>{copy.landing.sample}</button>
             </div>
           </div>
-        </main>
+        </div>
       )}
 
       {photo && phase !== "splash" && phase !== "invite" && (
@@ -610,6 +613,18 @@ export function NextApp() {
           onRetry={() => openSheet("samples")}
         />
       )}
+
+      <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label={copy.landing.choose} onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) void beginFile(file);
+      }} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={copy.landing.take} onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) void beginFile(file);
+      }} />
+      </main>
 
       {sheet && (
         <div className="absolute inset-0 z-40 flex items-end" style={{ background: "rgba(0,0,0,0.45)" }} onKeyDown={(event) => {
@@ -804,17 +819,6 @@ export function NextApp() {
           </div>
         </div>
       )}
-
-      <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label={copy.landing.choose} onChange={(event) => {
-        const file = event.target.files?.[0];
-        event.target.value = "";
-        if (file) void beginFile(file);
-      }} />
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={copy.landing.take} onChange={(event) => {
-        const file = event.target.files?.[0];
-        event.target.value = "";
-        if (file) void beginFile(file);
-      }} />
     </div>
   );
 }
