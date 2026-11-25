@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 43123",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/critique/parse.test.ts src/storage/streak.test.ts src/storage/migrate.test.ts src/app/read-exif.test.ts src/next/script.test.ts src/next/frame.test.ts src/next/dots.test.ts",
+    "test": "tsx --test src/critique/parse.test.ts src/storage/streak.test.ts src/storage/migrate.test.ts src/app/read-exif.test.ts src/next/script.test.ts src/next/frame.test.ts src/next/dots.test.ts src/next/camera.test.ts",
     "calibrate": "tsx scripts/calibrate.ts",
     "pages:dev": "wrangler pages dev dist --port 43123 --ip 127.0.0.1",
     "preview": "npm run build && wrangler pages dev dist --port 43123 --ip 127.0.0.1",

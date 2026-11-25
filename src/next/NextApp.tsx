@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { Critique, ExperienceLevel, InstrumentId, Region } from "../critique/types";
+import type { Critique, ExifFacts, ExperienceLevel, InstrumentId, Region } from "../critique/types";
 import { EMPTY_PROFILE } from "../critique/types";
 import { requestCritique } from "../app/api";
 import { prepareImage } from "../app/prepare-image";
@@ -77,6 +77,7 @@ export function NextApp() {
   const [demo, setDemo] = useState(false);
   const [sampleId, setSampleId] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [userExif, setUserExif] = useState<ExifFacts | null>(null);
   const [critique, setCritique] = useState<Critique | null>(null);
   const [beatId, setBeatId] = useState("opening");
   const [step, setStep] = useState(0);
@@ -367,6 +368,7 @@ export function NextApp() {
       setDemo(false);
       setSampleId(null);
       setPhoto(image.dataUrl);
+      setUserExif(facts.exif);
       setCritique(null);
       setPhase("looking");
       const profile = loadProfile();
@@ -516,6 +518,7 @@ export function NextApp() {
     setDemo(false);
     setSampleId(null);
     setPhoto(item.imageDataUrl);
+    setUserExif(item.exif);
     setCritique(item.result);
     setBeatId("opening");
     setStep(0);
@@ -637,6 +640,7 @@ export function NextApp() {
           failed={failed}
           notice={notice}
           sampleId={sample?.id}
+          exif={sample?.exif ?? userExif}
           noteClose={noteClose}
           onNoteActive={(open) => {
             noteOpen.current = open;

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { Critique, Region } from "../critique/types";
+import type { Critique, ExifFacts, Region } from "../critique/types";
 import { copy, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
 import { loadProfile, saveProfile } from "../storage/profile";
 import { loadSettings } from "../storage/settings";
+import { cameraAriaLabel, cameraCaption, cameraExplain } from "./camera";
 import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
 import { SeeingLayer } from "./SeeingLayer";
@@ -13,6 +14,7 @@ type Panel =
   | { mode: "list" }
   | { mode: "shoot" }
   | { mode: "ask"; x: number; y: number; text: string }
+  | { mode: "camera" }
   | null;
 
 function fitBox(container: HTMLElement, image: HTMLImageElement) {
@@ -33,6 +35,7 @@ export function SittingView({
   failed,
   notice,
   sampleId,
+  exif,
   noteClose,
   onNoteActive,
   pushLayer,
@@ -48,6 +51,7 @@ export function SittingView({
   failed: boolean;
   notice: string | null;
   sampleId?: string;
+  exif?: ExifFacts | null;
   noteClose: number;
   onNoteActive: (open: boolean) => void;
   pushLayer: () => void;
@@ -65,6 +69,7 @@ export function SittingView({
   const [saved, setSaved] = useState(false);
   const [moreBelow, setMoreBelow] = useState(false);
   const [fit, setFit] = useState({ left: 0, top: 0, width: 0, height: 0 });
+  const [coverTop, setCoverTop] = useState<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -130,12 +135,24 @@ export function SittingView({
     const place = () => {
       const stage = stageRef.current;
       const sheet = sheetRef.current;
-      if (!panel || !stage || !sheet || fit.height === 0) {
+      if (!stage || fit.height === 0) {
         setShift(0);
         return;
       }
       const stageBox = stage.getBoundingClientRect();
-      const sheetTop = sheet.getBoundingClientRect().top - stageBox.top;
+      const cover = sheet ?? stage.parentElement?.querySelector(".bn-photo-bar");
+      const coverTop = cover ? cover.getBoundingClientRect().top - stageBox.top : stage.clientHeight;
+      setCoverTop(coverTop);
+      const reserve = cameraCaption(exif) ? 52 : 0;
+      if (!panel || !sheet) {
+        if (!reserve || !cover) {
+          setShift(0);
+          return;
+        }
+        const need = fit.top + fit.height + reserve;
+        setShift(need > coverTop - 8 ? coverTop - 8 - need : 0);
+        return;
+      }
       const anchor =
         panel.mode === "note" || panel.mode === "tool"
           ? notes[panel.index]
@@ -148,7 +165,7 @@ export function SittingView({
         photoTop: fit.top,
         photoHeight: fit.height,
         bandTop: 72,
-        bandBottom: sheetTop - 28,
+        bandBottom: coverTop - Math.max(28, reserve + 8),
         anchorY: anchor,
       }));
     };
@@ -159,7 +176,7 @@ export function SittingView({
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", place);
     };
-  }, [panel, notes, fit]);
+  }, [panel, notes, fit, exif]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -266,6 +283,10 @@ export function SittingView({
   }
 
   const active = panel && (panel.mode === "note" || panel.mode === "tool") ? notes[panel.index] : null;
+  const caption = cameraCaption(exif);
+  const captionTop = caption
+    ? Math.min(fit.top + shift + fit.height + 4, (coverTop ?? fit.top + fit.height + 4) - 52)
+    : 0;
   const seenCount = seen.size;
   const spots = useMemo(
     () => (fit.width > 0 ? placeDots(notes.map((note) => ({ x: note.x, y: note.y, side: note.side })), fit.width, fit.height) : []),
@@ -327,6 +348,21 @@ export function SittingView({
               </span>
             )}
           </div>
+        )}
+        {caption && fit.width > 0 && (
+          <button
+            type="button"
+            className="bn-exif"
+            style={{ left: fit.left, top: captionTop, width: fit.width }}
+            aria-label={cameraAriaLabel(caption)}
+            onClick={(event) => {
+              event.stopPropagation();
+              openLayer();
+              setPanel({ mode: "camera" });
+            }}
+          >
+            {caption}
+          </button>
         )}
       </div>
 
@@ -422,12 +458,6 @@ export function SittingView({
                       </li>
                     ))}
                   </ol>
-                  {voice?.camera && (
-                    <details className="mt-4">
-                      <summary className="bn-quiet">{copy.camera}</summary>
-                      <p className="mt-2 text-base leading-relaxed">{voice.camera}</p>
-                    </details>
-                  )}
                   {saved && <p className="mt-3 text-base">{copy.guide.saved}</p>}
                 </div>
                 {moreBelow && <div className="bn-scroll-fade" aria-hidden="true" />}
@@ -463,6 +493,17 @@ export function SittingView({
                   </ul>
                 </div>
               </div>
+            </>
+          )}
+          {panel.mode === "camera" && exif && (
+            <>
+              <h2 id="note-title" className="bn-serif bn-note-title">{copy.camera}</h2>
+              <ul className="mt-3 flex flex-col gap-3">
+                {cameraExplain(exif, sampleId).map((line) => (
+                  <li key={line} className="text-base leading-relaxed">{line}</li>
+                ))}
+              </ul>
+              <button type="button" className="bn-btn bn-btn-primary mt-auto" onClick={closePanel}>{copy.guide.done}</button>
             </>
           )}
           {panel.mode === "ask" && (
