@@ -172,9 +172,13 @@ export function SittingView({
     place();
     const frame = requestAnimationFrame(place);
     window.addEventListener("resize", place);
+    const observed = sheetRef.current;
+    const observer = new ResizeObserver(place);
+    if (observed) observer.observe(observed);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", place);
+      observer.disconnect();
     };
   }, [panel, notes, fit, exif]);
 
@@ -330,7 +334,7 @@ export function SittingView({
                 key={note.id}
                 id={`note-dot-${index}`}
                 type="button"
-                className={`bn-note-dot${note.kind === "improve" ? " is-improve" : ""}${kept.has(note.id) ? " is-kept" : ""}${seen.has(index) ? " is-seen" : ""}${index === 0 && !seen.has(0) ? " is-start" : ""}`}
+                className={`bn-note-dot${note.kind === "improve" ? " is-improve" : ""}${kept.has(note.id) ? " is-kept" : ""}${seen.has(index) ? " is-seen" : ""}`}
                 style={{ left: `${(spots[index]?.x ?? note.x) * 100}%`, top: `${(spots[index]?.y ?? note.y) * 100}%` }}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -338,7 +342,6 @@ export function SittingView({
                 }}
               >
                 <span className="bn-note-face">{index + 1}</span>
-                {index === 0 && !seen.has(0) && <span className="bn-start">{copy.guide.startHere}</span>}
                 <span className="sr-only">{`. Note ${index + 1} of ${notes.length}, ${noteKindLabel(note.kind)}${seen.has(index) ? ", seen" : ""}: ${note.headline}`}</span>
               </button>
             ))}
@@ -392,7 +395,7 @@ export function SittingView({
       {panel && (
         <div
           ref={sheetRef}
-          className="bn-note-sheet"
+          className={`bn-note-sheet${panel.mode === "list" ? " is-list" : ""}`}
           tabIndex={-1}
           role="dialog"
           aria-labelledby="note-title"
@@ -479,20 +482,33 @@ export function SittingView({
           )}
           {panel.mode === "list" && (
             <>
-              <h2 id="note-title" className="bn-serif bn-note-title">{copy.guide.listTitle}</h2>
-              <div className="bn-scroll-wrap">
-                <div className="bn-note-scroll">
-                  <ul className="flex flex-col gap-2">
-                    {notes.map((note, index) => (
-                      <li key={note.id}>
-                        <button type="button" className="bn-quiet w-full text-left" onClick={() => openNote(index)}>
-                          {index + 1}. {note.headline}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+              <h2 id="note-title" className="sr-only">{copy.guide.listTitle}</h2>
+              <ul className="bn-note-cards">
+                {notes.map((note, index) => (
+                  <li key={note.id}>
+                    <button type="button" className="bn-note-card" onClick={() => openNote(index)}>
+                      <span className={`bn-note-badge${note.kind === "improve" ? " is-improve" : ""}`}>
+                        <span className="sr-only">Note </span>
+                        {index + 1}
+                      </span>
+                      <span className="bn-note-card-copy">
+                        <span className="bn-note-card-title">{note.headline}</span>
+                        <span className="bn-note-tag">{note.kind === "works" ? copy.guide.worksTag : copy.guide.fixTag}</span>
+                      </span>
+                      <svg className="bn-chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M7 4 L13 10 L7 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {notes.length > 0 && (
+                <div className="bn-list-bar">
+                  <button type="button" className="bn-btn bn-btn-primary" onClick={() => openNote(0)}>
+                    {copy.guide.startWith}
+                  </button>
                 </div>
-              </div>
+              )}
             </>
           )}
           {panel.mode === "camera" && exif && (

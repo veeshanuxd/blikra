@@ -424,29 +424,6 @@
   color: #fffaf4;
 }
 
-.blikra-next .bn-start {
-  position: absolute;
-  top: 46px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  background: #1a1410;
-  color: #fffaf4;
-  border-radius: 999px;
-  padding: 4px 8px;
-  font-size: 0.8rem;
-}
-
-.blikra-next .bn-note-dot.is-start .bn-note-face {
-  animation: bn-pulse 1.2s ease 1;
-}
-
-@keyframes bn-pulse {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.12); }
-  100% { transform: scale(1); }
-}
-
 .blikra-next .bn-photo-bar {
   position: absolute;
   left: 0;
@@ -476,6 +453,121 @@
 
 .blikra-next .bn-note-sheet:focus {
   outline: none;
+}
+
+.blikra-next .bn-note-sheet.is-list {
+  height: auto;
+  max-height: min(62dvh, 100%);
+}
+
+.blikra-next .bn-note-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  scrollbar-width: none;
+}
+
+.blikra-next .bn-note-cards::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.blikra-next .bn-note-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bn-accent, #e8c9a4) 14%, var(--bn-bg, #1a1410));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bn-ink, #fffaf4) 16%, transparent);
+  color: var(--bn-ink, #fffaf4);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.blikra-next .bn-note-card:hover {
+  background: color-mix(in srgb, var(--bn-accent, #e8c9a4) 22%, var(--bn-bg, #1a1410));
+}
+
+.blikra-next .bn-note-card:active {
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 16%, var(--bn-bg, #1a1410));
+}
+
+.blikra-next .bn-note-card:focus-visible {
+  outline: 3px solid var(--bn-ink, #fffaf4);
+  outline-offset: -3px;
+}
+
+.blikra-next .bn-note-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #2f9e6b;
+  color: #1a1410;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.blikra-next .bn-note-badge.is-improve {
+  background: #c9842a;
+}
+
+.blikra-next .bn-note-card-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.blikra-next .bn-note-card-title {
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.blikra-next .bn-note-tag {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--bn-ink, #fffaf4);
+}
+
+@media (min-width: 800px) {
+  .blikra-next .bn-note-sheet.is-list .bn-note-cards,
+  .blikra-next .bn-note-sheet.is-list .bn-list-bar {
+    width: min(100%, 36rem);
+    margin-inline: auto;
+  }
+}
+
+.blikra-next .bn-chevron {
+  flex-shrink: 0;
+  color: var(--bn-ink, #fffaf4);
+}
+
+.blikra-next .bn-list-bar {
+  flex-shrink: 0;
+  padding-top: 8px;
+}
+
+.blikra-next .bn-btn-primary:active {
+  filter: brightness(0.92);
 }
 
 .blikra-next .bn-kicker {
