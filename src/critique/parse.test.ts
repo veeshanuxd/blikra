@@ -106,6 +106,7 @@ test("the prompt includes an exact JSON shape and refuses a default of 50", () =
   const system = buildSystemPrompt("beginner");
   assert.match(prompt, /Camera data: missing/);
   assert.match(prompt, /Capturing moments/);
+  assert.match(prompt, /fights that aim/);
   assert.match(prompt, /Location: not shared/);
   assert.doesNotMatch(prompt, /f\/2\.8/);
   assert.match(system, /Use exactly this JSON shape/);

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { Critique, ExifFacts, ExperienceLevel, InstrumentId, Region } from "../critique/types";
+import type { Critique, ExifFacts, ExperienceLevel, GpsFacts, InstrumentId, Region } from "../critique/types";
 import { EMPTY_PROFILE } from "../critique/types";
 import { requestCritique } from "../app/api";
 import { prepareImage } from "../app/prepare-image";
@@ -8,7 +8,7 @@ import { useSpeechInput } from "../app/speech";
 import { copy, sampleVoice } from "../copy/strings";
 import { clearHistory, deleteCritiques, loadHistory, saveCritique, type StoredCritique } from "../storage/history";
 import { loadProfile, saveProfile, setExperienceLevel } from "../storage/profile";
-import { loadSettings, saveSettings, type AppSettings } from "../storage/settings";
+import { loadSettings, resolvedA11y, saveSettings, type AppSettings } from "../storage/settings";
 import { localDateString } from "../storage/streak";
 import { paletteFromImage, type Palette } from "./palette";
 import { SAMPLES, sampleById, type SamplePhoto } from "./samples";
@@ -24,6 +24,7 @@ import {
   type Beat,
 } from "./script";
 import { FrameMark } from "./FrameMark";
+import { SAMPLE_AIM } from "./sitting";
 import { SittingView } from "./SittingView";
 import { SeeingLayer } from "./SeeingLayer";
 import "./next.css";
@@ -35,7 +36,16 @@ const FALLBACK: Palette = {
   wash: "rgba(16, 14, 12, 0.92)",
 };
 
-type Phase = "invite" | "looking" | "talk";
+type Phase = "invite" | "intent" | "looking" | "talk";
+
+interface ReadyPhoto {
+  dataUrl: string;
+  base64: string;
+  mimeType: string;
+  exif: ExifFacts;
+  gps: GpsFacts | null;
+  capturedAt: string | null;
+}
 type SheetName = "samples" | "history" | "profile" | "settings" | "place" | null;
 
 function buzz() {
@@ -100,8 +110,14 @@ export function NextApp() {
   const [askMode, setAskMode] = useState(false);
   const [disagreed, setDisagreed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [aim, setAim] = useState<string | null>(null);
+  const [systemA11y, setSystemA11y] = useState(() => ({
+    contrast: typeof window !== "undefined" && window.matchMedia("(prefers-contrast: more)").matches,
+    motion: typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  }));
   const [menuOpen, setMenuOpen] = useState(false);
   const noteOpen = useRef(false);
+  const ready = useRef<ReadyPhoto | null>(null);
   const [noteClose, setNoteClose] = useState(0);
   const sharePlace = useRef(settings.sharePlace);
 
@@ -125,6 +141,26 @@ export function NextApp() {
   }, []);
 
   useEffect(() => {
+    const contrast = window.matchMedia("(prefers-contrast: more)");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setSystemA11y({ contrast: contrast.matches, motion: motion.matches });
+    contrast.addEventListener("change", apply);
+    motion.addEventListener("change", apply);
+    return () => {
+      contrast.removeEventListener("change", apply);
+      motion.removeEventListener("change", apply);
+    };
+  }, []);
+
+  const access = resolvedA11y(settings, systemA11y);
+  useEffect(() => {
+    document.documentElement.style.fontSize = access.largeText ? "120%" : "";
+    return () => {
+      document.documentElement.style.fontSize = "";
+    };
+  }, [access.largeText]);
+
+  useEffect(() => {
     const onPop = () => {
       depth.current = Math.max(0, depth.current - 1);
       setSheet((current) => {
@@ -138,6 +174,8 @@ export function NextApp() {
         setPhase("invite");
         setPhoto(null);
         setCritique(null);
+        setAim(null);
+        ready.current = null;
         setDemo(false);
         setSampleId(null);
         return null;
@@ -343,6 +381,7 @@ export function NextApp() {
     setBeatId("opening");
     setPhoto(item.image);
     setCritique(item.critique);
+    setAim(SAMPLE_AIM[item.id] ?? null);
     setPhase("talk");
   }
 
@@ -366,45 +405,21 @@ export function NextApp() {
       const image = await prepareImage(file);
       prepared = true;
       if (phase === "invite") pushLayer();
+      ready.current = {
+        dataUrl: image.dataUrl,
+        base64: image.base64,
+        mimeType: image.mimeType,
+        exif: facts.exif,
+        gps: facts.gps,
+        capturedAt: facts.capturedAt,
+      };
       setDemo(false);
       setSampleId(null);
       setPhoto(image.dataUrl);
       setUserExif(facts.exif);
       setCritique(null);
-      setPhase("looking");
-      const profile = loadProfile();
-      await refreshHistory();
-      const level: ExperienceLevel = profile.experienceLevel;
-      const result = await requestCritique(
-        {
-          imageBase64: image.base64,
-          mimeType: image.mimeType,
-          experienceLevel: level,
-          genreHint: null,
-          exif: facts.exif,
-          gps: sharePlace.current ? facts.gps : null,
-          capturedAt: facts.capturedAt,
-          intent: null,
-          profile: { ...EMPTY_PROFILE, ...profile, experienceLevel: level },
-        },
-        undefined,
-      );
-      const record: StoredCritique = {
-        id: crypto.randomUUID(),
-        createdAt: new Date().toISOString(),
-        localDate: localDateString(),
-        imageDataUrl: image.dataUrl,
-        exif: facts.exif,
-        capturedAt: facts.capturedAt,
-        experienceLevel: level,
-        intent: null,
-        result,
-      };
-      await saveCritique(record);
-      await refreshHistory();
-      setCritique(result);
-      setPhase("talk");
-      if (facts.gps && !sharePlace.current && !loadSettings().placeAsked) openSheet("place");
+      setAim(null);
+      setPhase("intent");
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : "";
       if (!prepared) {
@@ -414,6 +429,55 @@ export function NextApp() {
         setNotice(copy.failed.file);
         return;
       }
+      const offline = message.includes("reach") || message.includes("connection") || message.includes("network") || message.includes("fetch");
+      setNotice(offline ? copy.failed.network : copy.failed.down);
+      setCritique(null);
+      setPhase("talk");
+    }
+  }
+
+  async function lookAtPhoto(intent: string | null) {
+    const preparedPhoto = ready.current;
+    if (!preparedPhoto) return;
+    setAim(intent);
+    setSaid(intent);
+    setPhase("looking");
+    const profile = loadProfile();
+    try {
+      await refreshHistory();
+      const level: ExperienceLevel = profile.experienceLevel;
+      const result = await requestCritique(
+        {
+          imageBase64: preparedPhoto.base64,
+          mimeType: preparedPhoto.mimeType,
+          experienceLevel: level,
+          genreHint: null,
+          exif: preparedPhoto.exif,
+          gps: sharePlace.current ? preparedPhoto.gps : null,
+          capturedAt: preparedPhoto.capturedAt,
+          intent,
+          profile: { ...EMPTY_PROFILE, ...profile, experienceLevel: level },
+        },
+        undefined,
+      );
+      const record: StoredCritique = {
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        localDate: localDateString(),
+        imageDataUrl: preparedPhoto.dataUrl,
+        exif: preparedPhoto.exif,
+        capturedAt: preparedPhoto.capturedAt,
+        experienceLevel: level,
+        intent,
+        result,
+      };
+      await saveCritique(record);
+      await refreshHistory();
+      setCritique(result);
+      setPhase("talk");
+      if (preparedPhoto.gps && !sharePlace.current && !loadSettings().placeAsked) openSheet("place");
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : "";
       const offline = message.includes("reach") || message.includes("connection") || message.includes("network") || message.includes("fetch");
       setNotice(offline ? copy.failed.network : copy.failed.down);
       setCritique(null);
@@ -520,6 +584,7 @@ export function NextApp() {
     setSampleId(null);
     setPhoto(item.imageDataUrl);
     setUserExif(item.exif);
+    setAim(item.intent);
     setCritique(item.result);
     setBeatId("opening");
     setStep(0);
@@ -536,7 +601,7 @@ export function NextApp() {
 
   return (
     <div
-      className="blikra-next relative min-h-[100dvh] w-full"
+      className={`blikra-next relative min-h-[100dvh] w-full${access.contrast ? " is-contrast" : ""}${access.motion ? " is-still" : ""}`}
       style={{ color: palette.ink, ["--bn-ink" as string]: palette.ink, ["--bn-bg" as string]: palette.bg, ["--bn-accent" as string]: palette.accent }}
       ref={frameRef}
     >
@@ -651,6 +716,9 @@ export function NextApp() {
           requestBack={requestBack}
           onRetry={() => openSheet("samples")}
           onTryAgain={() => fileRef.current?.click()}
+          aim={aim}
+          intentAsk={phase === "intent"}
+          onIntent={(intent) => void lookAtPhoto(intent)}
         />
       )}
 
@@ -764,6 +832,27 @@ export function NextApp() {
 
             {sheet === "settings" && !confirmDelete && (
               <div className="flex flex-col gap-4">
+                <label className="flex min-h-12 items-start gap-3 text-base leading-relaxed">
+                  <input type="checkbox" className="mt-1 h-6 w-6" checked={access.largeText} onChange={() => updateSettings({ ...settings, largeText: !access.largeText })} />
+                  <span>
+                    <span className="block">{copy.settings.large}</span>
+                    <span className="block">{copy.settings.largeHelp}</span>
+                  </span>
+                </label>
+                <label className="flex min-h-12 items-start gap-3 text-base leading-relaxed">
+                  <input type="checkbox" className="mt-1 h-6 w-6" checked={access.contrast} onChange={() => updateSettings({ ...settings, higherContrast: !access.contrast })} />
+                  <span>
+                    <span className="block">{copy.settings.contrast}</span>
+                    <span className="block">{copy.settings.contrastHelp}</span>
+                  </span>
+                </label>
+                <label className="flex min-h-12 items-start gap-3 text-base leading-relaxed">
+                  <input type="checkbox" className="mt-1 h-6 w-6" checked={access.motion} onChange={() => updateSettings({ ...settings, reduceMotion: !access.motion })} />
+                  <span>
+                    <span className="block">{copy.settings.motion}</span>
+                    <span className="block">{copy.settings.motionHelp}</span>
+                  </span>
+                </label>
                 <label className="flex min-h-12 items-start gap-3 text-base leading-relaxed">
                   <input type="checkbox" className="mt-1 h-6 w-6" checked={settings.readAloud} onChange={(event) => updateSettings({ ...settings, readAloud: event.target.checked })} />
                   <span>

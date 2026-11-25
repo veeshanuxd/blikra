@@ -182,6 +182,12 @@ export const copy = {
     deleteConfirm: "Delete all",
     samples: "Clear samples",
     samplesHelp: "This removes the eight example photos from this phone.",
+    large: "Larger text",
+    largeHelp: "Notes and buttons use bigger type.",
+    contrast: "Higher contrast",
+    contrastHelp: "Stronger type. The quiet pattern hides.",
+    motion: "Reduce motion",
+    motionHelp: "The photo stays still. Nothing glides.",
   },
   micError: "The microphone is not available. You can type instead.",
   more: {
@@ -189,6 +195,27 @@ export const copy = {
     newPhoto: "Go back",
   },
   camera: "Camera settings",
+  intent: {
+    title: "What were you going for?",
+    help: "You can skip this. It only helps me look for what you meant.",
+    mood: "A mood",
+    moment: "A moment",
+    portrait: "A portrait",
+    place: "A place",
+    testing: "Just testing",
+    note: "A few words, if you want",
+    look: "Look at the photo",
+    skip: "Skip",
+  },
+  score: {
+    see: "See the score",
+    hide: "Hide the score",
+    overall: "Overall",
+    framing: "Framing",
+    composition: "Composition",
+    light: "Light",
+    exposure: "Exposure",
+  },
   placeAsk: {
     title: "This photo has a place saved.",
     body: "I can use it only to talk about the light. I will not name the place.",
@@ -226,6 +253,10 @@ export const copy = {
     startWith: "Start with note 1",
     worksTag: "Works",
     fixTag: "Fix",
+    share: "Share notes",
+    shareCard: "Share a card",
+    shared: "Shared.",
+    savedFile: "Saved on this phone.",
     want: "Did you want it this way?",
     yes: "Yes, on purpose",
     no: "No",
@@ -235,6 +266,11 @@ export const copy = {
     askTitle: "This spot",
   },
 } as const;
+
+export function goingFor(aim: string): string {
+  const phrase = aim.trim().replace(/^A\s+/i, "a ").replace(/^Just\s+/i, "just ");
+  return `You were going for ${phrase}.`;
+}
 
 export function notesPrompt(count: number): string {
   return `${count} ${count === 1 ? "note" : "notes"} on your photo. Tap 1 to start.`;

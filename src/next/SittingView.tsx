@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Critique, ExifFacts, Region } from "../critique/types";
-import { copy, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
+import { composeIntent } from "../app/api";
+import { copy, goingFor, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
 import { loadProfile, saveProfile } from "../storage/profile";
 import { loadSettings } from "../storage/settings";
 import { cameraAriaLabel, cameraCaption, cameraExplain } from "./camera";
@@ -8,6 +9,7 @@ import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
 import { FrameMark } from "./FrameMark";
 import { SeeingLayer } from "./SeeingLayer";
+import { notesShareText, shareCard, shareText } from "./share";
 import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
 
 type Panel =
@@ -43,6 +45,9 @@ export function SittingView({
   requestBack,
   onRetry,
   onTryAgain,
+  aim,
+  intentAsk,
+  onIntent,
 }: {
   photo: string;
   alt: string;
@@ -59,8 +64,11 @@ export function SittingView({
   requestBack: () => void;
   onRetry: () => void;
   onTryAgain: () => void;
+  aim?: string | null;
+  intentAsk?: boolean;
+  onIntent?: (intent: string | null) => void;
 }) {
-  const notes = useMemo(() => (critique && !looking ? buildNotes(sampleId) : []), [critique, looking, sampleId]);
+  const notes = useMemo(() => (critique && !looking ? buildNotes(sampleId, critique) : []), [critique, looking, sampleId]);
   const [panel, setPanel] = useState<Panel>(null);
   const [seen, setSeen] = useState<Set<number>>(new Set());
   const [kept, setKept] = useState<Set<string>>(new Set());
@@ -68,11 +76,18 @@ export function SittingView({
   const [shift, setShift] = useState(0);
   const [crop, setCrop] = useState<Region>({ x: 0.08, y: 0.12, width: 0.84, height: 0.76 });
   const [saved, setSaved] = useState(false);
+  const [scoreOpen, setScoreOpen] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [chips, setChips] = useState<string[]>([]);
+  const [intentNote, setIntentNote] = useState("");
   const [moreBelow, setMoreBelow] = useState(false);
   const [fit, setFit] = useState({ left: 0, top: 0, width: 0, height: 0 });
   const [coverTop, setCoverTop] = useState<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const bindSheet = (node: HTMLElement | null) => {
+    sheetRef.current = node;
+  };
   const scrollRef = useRef<HTMLDivElement>(null);
   const layer = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -84,6 +99,8 @@ export function SittingView({
     setAsking(false);
     setShift(0);
     setSaved(false);
+    setScoreOpen(false);
+    setShareNote(null);
     layer.current = false;
     if (critique?.cropSuggestion) setCrop(critique.cropSuggestion);
     setKept(new Set(loadProfile().keptChoices));
@@ -101,6 +118,13 @@ export function SittingView({
   useEffect(() => {
     if (panel) sheetRef.current?.focus({ preventScroll: true });
   }, [panel]);
+
+  useEffect(() => {
+    if (!intentAsk) return;
+    setChips([]);
+    setIntentNote("");
+    sheetRef.current?.focus({ preventScroll: true });
+  }, [intentAsk]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -146,6 +170,16 @@ export function SittingView({
       setCoverTop(coverTop);
       const reserve = cameraCaption(exif) ? 52 : 0;
       if (!panel || !sheet) {
+        if (sheet) {
+          setShift(photoShift({
+            photoTop: fit.top,
+            photoHeight: fit.height,
+            bandTop: 72,
+            bandBottom: coverTop - Math.max(28, reserve + 8),
+            anchorY: null,
+          }));
+          return;
+        }
         if (!reserve || !cover) {
           setShift(0);
           return;
@@ -181,7 +215,7 @@ export function SittingView({
       window.removeEventListener("resize", place);
       observer.disconnect();
     };
-  }, [panel, notes, fit, exif]);
+  }, [panel, notes, fit, exif, intentAsk]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -370,8 +404,50 @@ export function SittingView({
         )}
       </div>
 
-      {!panel && (
+      {intentAsk && (
+        <form
+          ref={bindSheet}
+          className="bn-note-sheet is-list"
+          tabIndex={-1}
+          role="dialog"
+          aria-labelledby="intent-title"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onIntent?.(composeIntent(chips, intentNote));
+          }}
+        >
+          <div className="bn-handle" aria-hidden="true" />
+          <h2 id="intent-title" className="bn-serif bn-note-title">{copy.intent.title}</h2>
+          <p className="mt-2 text-base leading-relaxed">{copy.intent.help}</p>
+          <div className="bn-chips">
+            {[copy.intent.mood, copy.intent.moment, copy.intent.portrait, copy.intent.place, copy.intent.testing].map((label) => (
+              <button
+                key={label}
+                type="button"
+                className="bn-chip"
+                aria-pressed={chips.includes(label)}
+                onClick={() => setChips((current) => (current.includes(label) ? current.filter((item) => item !== label) : [...current, label]))}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="mt-3 block text-base" htmlFor="intent-note">{copy.intent.note}</label>
+          <input
+            id="intent-note"
+            className="bn-field"
+            maxLength={160}
+            value={intentNote}
+            onChange={(event) => setIntentNote(event.target.value)}
+          />
+          <button type="button" className="bn-quiet mt-2" onClick={() => onIntent?.(null)}>{copy.intent.skip}</button>
+          <button type="submit" className="bn-btn bn-btn-primary mt-2">{copy.intent.look}</button>
+        </form>
+      )}
+
+      {!panel && !intentAsk && (
         <div className="bn-photo-bar">
+          {aim && <p className="text-base leading-snug">{goingFor(aim)}</p>}
           <p className="text-base leading-snug">
             {failed ? (notice || copy.failed.title) : looking ? copy.looking : seenCount === 0 ? notesPrompt(notes.length) : notesSeen(seenCount, notes.length)}
           </p>
@@ -395,7 +471,7 @@ export function SittingView({
 
       {panel && (
         <div
-          ref={sheetRef}
+          ref={bindSheet}
           className={`bn-note-sheet${panel.mode === "list" ? " is-list" : ""}`}
           tabIndex={-1}
           role="dialog"
@@ -468,6 +544,59 @@ export function SittingView({
                 {moreBelow && <div className="bn-scroll-fade" aria-hidden="true" />}
               </div>
               <div className="bn-shoot-bar">
+                <div className="flex flex-wrap gap-x-4">
+                  <button type="button" className="bn-quiet" onClick={() => setScoreOpen((open) => !open)}>
+                    {scoreOpen ? copy.score.hide : copy.score.see}
+                  </button>
+                  <button
+                    type="button"
+                    className="bn-quiet"
+                    onClick={() => {
+                      const text = notesShareText(aim ?? null, notes, voice?.steps ?? []);
+                      void shareText(text).then((result) => {
+                        if (result === "cancel") return;
+                        setShareNote(result === "shared" ? copy.guide.shared : copy.guide.savedFile);
+                      });
+                    }}
+                  >
+                    {copy.guide.share}
+                  </button>
+                  <button
+                    type="button"
+                    className="bn-quiet"
+                    onClick={() => {
+                      void shareCard(photo, aim ?? null, notes)
+                        .then((result) => {
+                          if (result === "cancel") return;
+                          setShareNote(result === "shared" ? copy.guide.shared : copy.guide.savedFile);
+                        })
+                        .catch(() => setShareNote(copy.guide.savedFile));
+                    }}
+                  >
+                    {copy.guide.shareCard}
+                  </button>
+                </div>
+                {scoreOpen && critique && (
+                  <div className="bn-score">
+                    <p className="text-base">{copy.score.overall} {critique.overallScore}</p>
+                    {([
+                      [copy.score.framing, critique.scores.framing],
+                      [copy.score.composition, critique.scores.composition],
+                      [copy.score.light, critique.scores.lighting],
+                      [copy.score.exposure, critique.scores.exposure],
+                    ] as const).map(([label, value]) => (
+                      <div key={label} className="bn-score-row">
+                        <span>{label}</span>
+                        <span className="bn-score-track" aria-hidden="true">
+                          <span className="bn-score-fill" style={{ display: "block", width: `${Math.max(0, Math.min(100, value))}%` }} />
+                        </span>
+                        <span>{value}</span>
+                      </div>
+                    ))}
+                    <p className="text-base">{copy.beats.scoreLead}</p>
+                  </div>
+                )}
+                {shareNote && <p className="text-base">{shareNote}</p>}
                 <button
                   type="button"
                   className="bn-btn bn-btn-primary"
@@ -485,6 +614,7 @@ export function SittingView({
           {panel.mode === "list" && (
             <>
               <h2 id="note-title" className="sr-only">{copy.guide.listTitle}</h2>
+              {aim && <p className="mb-2 text-base leading-snug">{goingFor(aim)}</p>}
               <ul className="bn-note-cards">
                 {notes.map((note, index) => (
                   <li key={note.id}>

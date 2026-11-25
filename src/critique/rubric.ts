@@ -125,7 +125,7 @@ export function buildUserPrompt(input: CritiqueRequest): string {
     loves ? `They love to photograph: ${loves}.` : "They have not said what they love to photograph.",
     improve ? `They want to get better at: ${improve}. Let this steer which advice you emphasize. Do not change the scores because of it.` : "They have not named a skill they want to practice.",
     input.intent
-      ? `What they hoped this picture would do: "${input.intent}". Judge the photograph against that.`
+      ? `What they hoped this picture would do: "${input.intent}". Judge the photograph against that. If a change fights that aim, say so in that improve point, in plain words: name what they wanted, and what to change only if that was not the aim.`
       : "They did not say what they wanted. Do not invent an intention. intentReflection must be null.",
     exifBlock(input.exif),
     input.capturedAt

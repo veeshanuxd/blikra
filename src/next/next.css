@@ -303,6 +303,103 @@
 .blikra-next .bn-pad .is-right { grid-column: 3; grid-row: 2; }
 .blikra-next .bn-pad .is-down { grid-column: 2; grid-row: 3; }
 
+.blikra-next.is-contrast {
+  --bn-ink: rgb(255, 252, 248) !important;
+  --bn-bg: rgb(8, 7, 6) !important;
+  color: rgb(255, 252, 248) !important;
+}
+
+.blikra-next.is-contrast::before,
+.blikra-next.is-contrast .bn-sheet::before,
+.blikra-next.is-contrast .bn-note-sheet::before,
+.blikra-next.is-contrast .bn-photo-bar::before,
+.blikra-next.is-contrast .bn-menu::before,
+.blikra-next.is-contrast .bn-mark {
+  display: none;
+}
+
+.blikra-next.is-contrast .bn-btn-tonal {
+  background: transparent;
+  border-color: var(--bn-ink);
+}
+
+.blikra-next.is-contrast .bn-note-card {
+  background: rgb(20, 18, 16);
+  box-shadow: inset 0 0 0 1px rgb(255, 252, 248);
+}
+
+.blikra-next.is-still .bn-photo-layer,
+.blikra-next.is-still .bn-scan,
+.blikra-next.is-still .bn-focus,
+.blikra-next.is-still .bn-draw,
+.blikra-next.is-still * {
+  transition: none !important;
+  animation: none !important;
+}
+
+.blikra-next .bn-field {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--bn-ink, #fffaf4) 35%, transparent);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.blikra-next .bn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.blikra-next .bn-chip {
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bn-ink, #fffaf4) 28%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.blikra-next .bn-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 16%, transparent);
+  border-color: var(--bn-ink, #fffaf4);
+}
+
+.blikra-next .bn-score {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.blikra-next .bn-score-row {
+  display: grid;
+  grid-template-columns: 7.2rem minmax(0, 1fr) 2.4rem;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+
+.blikra-next .bn-score-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 22%, transparent);
+}
+
+.blikra-next .bn-score-fill {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bn-accent, #e8c9a4);
+}
+
 .blikra-next .bn-text {
   min-height: 48px;
   min-width: 48px;
@@ -520,7 +617,8 @@
 
 .blikra-next .bn-note-sheet.is-list {
   height: auto;
-  max-height: min(62dvh, 100%);
+  max-height: min(70dvh, 100%);
+  overflow-y: auto;
 }
 
 .blikra-next .bn-note-cards {
@@ -733,15 +831,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .blikra-next .bn-scan,
-  .blikra-next .bn-focus,
-  .blikra-next .bn-draw {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-  .blikra-next * {
-    transition: none !important;
-    animation: none !important;
-  }
-}
