@@ -472,12 +472,37 @@
   color: var(--bn-ink, #fffaf4);
 }
 
+.blikra-next .bn-scroll-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .blikra-next .bn-note-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 8px;
+  padding-bottom: 16px;
   scrollbar-width: none;
+}
+
+.blikra-next .bn-scroll-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bn-bg, #1a1410));
+}
+
+.blikra-next .bn-shoot-bar {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  background: var(--bn-bg, #1a1410);
 }
 
 .blikra-next .bn-note-scroll::-webkit-scrollbar {

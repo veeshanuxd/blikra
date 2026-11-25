@@ -63,9 +63,11 @@ export function SittingView({
   const [crop, setCrop] = useState<Region>({ x: 0.08, y: 0.12, width: 0.84, height: 0.76 });
   const [comparing, setComparing] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [moreBelow, setMoreBelow] = useState(false);
   const [fit, setFit] = useState({ left: 0, top: 0, width: 0, height: 0 });
   const stageRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const layer = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -93,6 +95,25 @@ export function SittingView({
   useEffect(() => {
     if (panel) closeRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
   }, [panel]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || panel?.mode !== "shoot") {
+      setMoreBelow(false);
+      return;
+    }
+    const measure = () => setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 12);
+    measure();
+    const frame = requestAnimationFrame(measure);
+    el.addEventListener("scroll", measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
+  }, [panel, voice, saved]);
 
   useEffect(() => {
     const image = new Image();
@@ -315,7 +336,8 @@ export function SittingView({
             </h2>
             <button ref={closeRef} type="button" className="bn-btn bn-btn-tonal" onClick={closePanel}>{copy.close}</button>
           </div>
-          <div className="bn-note-scroll">
+          <div className="bn-scroll-wrap">
+          <div ref={scrollRef} className="bn-note-scroll">
             {panel.mode === "list" && (
               <ul className="flex flex-col gap-2">
                 {notes.map((note, index) => (
@@ -384,6 +406,8 @@ export function SittingView({
               </>
             )}
           </div>
+          {panel.mode === "shoot" && moreBelow && <div className="bn-scroll-fade" aria-hidden="true" />}
+          </div>
           {panel.mode === "note" && (
             <div className="mt-2 flex gap-2">
               <button type="button" className="bn-btn bn-btn-tonal" disabled={panel.index === 0} aria-disabled={panel.index === 0} onClick={() => openNote(panel.index - 1)}>{copy.guide.previous}</button>
@@ -401,7 +425,7 @@ export function SittingView({
             <button type="button" className="bn-btn bn-btn-primary mt-2 w-full" onClick={() => setPanel({ mode: "note", index: panel.index })}>{copy.guide.done}</button>
           )}
           {panel.mode === "shoot" && (
-            <div className="mt-2 flex gap-2">
+            <div className="bn-shoot-bar mt-2 flex gap-2">
               <button type="button" className="bn-btn bn-btn-tonal" onClick={() => setPanel({ mode: "note", index: Math.max(0, notes.length - 1) })}>{copy.guide.previous}</button>
               <button
                 type="button"
