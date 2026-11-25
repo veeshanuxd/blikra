@@ -81,7 +81,9 @@ function scoreSpot(
 ): number {
   let score = 0;
   const own = pixels(spot, anchor, width, height);
-  if (own < reach - 1) score += 2000 + (reach - own) * 10;
+  const minClear = Math.min(70, reach - 8);
+  if (own < minClear) score += 2000 + (minClear - own) * 10;
+  else score += Math.max(0, reach - own) * 2;
 
   anchors.forEach((other) => {
     if (other === anchor) return;
@@ -106,6 +108,8 @@ function scoreSpot(
 
   const vertical = Math.abs(Math.sin(angle));
   score += vertical * 28;
+  if (anchor.side === "left" || anchor.side === "right") score += Math.abs(spot.y - anchor.y) * height * 12;
+  if (anchor.side === "up" || anchor.side === "down") score += Math.abs(spot.x - anchor.x) * width * 12;
   if (anchor.side && compass(angle) === anchor.side) score -= 500;
   return score;
 }

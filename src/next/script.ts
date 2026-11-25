@@ -117,7 +117,7 @@ export function beatFor(critique: Critique, id: string, step: number, said: stri
     const reflection = critique.intentReflection
       ? critique.intentReflection
       : aim
-        ? `You wanted ${aim}. What gets in the way is this: ${critique.topFix}`
+        ? `You wanted ${aim}. What gets in the way: ${critique.topFix}`
         : critique.topFix;
     return {
       id: "intent",
@@ -238,7 +238,7 @@ export function patternFromHistory(centeredCount: number, total: number): string
     return `This is the ${ordinal(centeredCount)} time the subject is in the middle. Try moving it to one side.`;
   }
   if (total >= 4) {
-    return `You have brought ${total} photos. One habit is worth a small change on the next photo.`;
+    return `You have shown me ${total} photos. On the next one, change one thing.`;
   }
   return null;
 }

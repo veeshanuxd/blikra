@@ -40,6 +40,15 @@ test("every sample note stays off its subject and inside the photo", () => {
   }
 });
 
+test("the dog's ball note points at the ball, not the chest", () => {
+  const notes = buildNotes("04");
+  const placed = placeDots(notes, 390, 260);
+  const ball = notes[2];
+  const dot = placed[2];
+  assert.ok(dot.x > ball.x + 0.08, "the number should sit in the grass to the right of the ball");
+  assert.ok(Math.abs(dot.y - ball.y) < 0.12, "the number should stay level with the ball, not up on the chest");
+});
+
 test("people and the bottle step off the subject", () => {
   const pathNotes = buildNotes("05");
   const path = placeDots(pathNotes, 390, 585);

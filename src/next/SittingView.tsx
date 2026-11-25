@@ -433,7 +433,7 @@ function CropPad({ crop, setCrop }: { crop: Region; setCrop: React.Dispatch<Reac
     ["is-down", copy.tools.down, 0, 0.04, crop.y >= maxY - 0.001],
   ] as const;
   return (
-    <div className="bn-pad" role="group" aria-label="Move the frame">
+    <div className="bn-pad" role="group" aria-label={copy.tools.moveFrame}>
       {moves.map(([place, label, dx, dy, ended]) => (
         <button
           key={label}
