@@ -826,6 +826,78 @@ export function NextApp() {
 
             {sheet === "profile" && (
               <div className="flex flex-col gap-3">
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="text-base">{copy.profile.lovesAsk}</legend>
+                  <div className="bn-chips">
+                    {copy.profile.loveChips.map((label) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className="bn-chip"
+                        aria-pressed={profileNotes.loves.includes(label)}
+                        onClick={() => {
+                          const loves = profileNotes.loves.includes(label)
+                            ? profileNotes.loves.filter((item) => item !== label)
+                            : [...profileNotes.loves, label];
+                          const next = { ...profileNotes, loves };
+                          saveProfile(next);
+                          setProfileNotes(next);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="text-base" htmlFor="loves-note">{copy.profile.note}</label>
+                  <input
+                    id="loves-note"
+                    className="bn-field"
+                    maxLength={240}
+                    defaultValue={profileNotes.lovesNote}
+                    key={profileNotes.lovesNote}
+                    onBlur={(event) => {
+                      const next = { ...loadProfile(), lovesNote: event.target.value };
+                      saveProfile(next);
+                      setProfileNotes(next);
+                    }}
+                  />
+                </fieldset>
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="text-base">{copy.profile.practiceAsk}</legend>
+                  <div className="bn-chips">
+                    {copy.profile.practiceChips.map((label) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className="bn-chip"
+                        aria-pressed={profileNotes.improve.includes(label)}
+                        onClick={() => {
+                          const improve = profileNotes.improve.includes(label)
+                            ? profileNotes.improve.filter((item) => item !== label)
+                            : [...profileNotes.improve, label];
+                          const next = { ...profileNotes, improve };
+                          saveProfile(next);
+                          setProfileNotes(next);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="text-base" htmlFor="practice-note">{copy.profile.note}</label>
+                  <input
+                    id="practice-note"
+                    className="bn-field"
+                    maxLength={240}
+                    defaultValue={profileNotes.improveNote}
+                    key={profileNotes.improveNote}
+                    onBlur={(event) => {
+                      const next = { ...loadProfile(), improveNote: event.target.value };
+                      saveProfile(next);
+                      setProfileNotes(next);
+                    }}
+                  />
+                </fieldset>
                 {settings.keepCenterHabit && history.length > 0 && <p className="text-base leading-relaxed">{copy.beats.habit}</p>}
                 {profileNotes.keptChoices.length > 0 && (
                   <>
