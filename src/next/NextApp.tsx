@@ -147,7 +147,7 @@ export function NextApp() {
   }, []);
 
   useEffect(() => {
-    void refreshHistory();
+    void seedSamples();
   }, []);
 
   useEffect(() => {
@@ -349,20 +349,21 @@ export function NextApp() {
 
   async function seedSamples() {
     const existing = await loadHistory().catch(() => [] as StoredCritique[]);
-    const have = new Set(existing.filter((item) => item.sample).map((item) => item.id));
+    const saved = new Map(existing.filter((item) => item.sample).map((item) => [item.id, item]));
     const days = ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
     for (const [index, item] of SAMPLES.entries()) {
       const id = `sample-${item.id}`;
-      if (have.has(id)) continue;
+      const prior = saved.get(id);
+      if (prior?.intent) continue;
       await saveCritique({
         id,
-        createdAt: `${days[index]}T12:00:00.000Z`,
-        localDate: days[index],
+        createdAt: prior?.createdAt ?? `${days[index]}T12:00:00.000Z`,
+        localDate: prior?.localDate ?? days[index],
         imageDataUrl: item.image,
         exif: item.exif,
         capturedAt: item.capturedAt,
         experienceLevel: "beginner",
-        intent: null,
+        intent: SAMPLE_AIM[item.id] ?? null,
         result: item.critique,
         sample: true,
         sampleLabel: item.label,
@@ -769,7 +770,7 @@ export function NextApp() {
           onRetry={() => openSheet("samples")}
           onTryAgain={() => fileRef.current?.click()}
           aim={aim}
-          compareLine={compareWithEarlier(sample?.exif ?? userExif ?? { aperture: null, shutter: null, iso: null, focalLength: null, camera: null, lens: null }, history, openId)}
+          compareLine={compareWithEarlier(sample?.exif ?? userExif ?? { aperture: null, shutter: null, iso: null, focalLength: null, camera: null, lens: null }, history, openId ?? (sample ? `sample-${sample.id}` : null))}
           comparedTo={comparedTo}
           onReshoot={critique ? () => {
             reshootFrom.current = { overallScore: critique.overallScore, topFix: critique.topFix };
@@ -889,34 +890,52 @@ export function NextApp() {
 
             {sheet === "history" && (
               <>
-                {history.length > 0 && (
-                  <div className="mb-4 flex flex-col gap-2">
+                {whatINotice(history).map((block) => (
+                  <div key={block.source} className="mb-4 flex flex-col gap-2">
                     <p className="text-base">{copy.history.notice}</p>
-                    {whatINotice(history).length === 0 ? (
-                      <p className="text-base leading-relaxed">{copy.history.yoursNone}</p>
-                    ) : (
-                      whatINotice(history).map((line) => (
-                        <p key={line} className="text-base leading-relaxed">{line}</p>
-                      ))
-                    )}
+                    <p className="text-base">{block.source === "yours" ? copy.history.fromYours : copy.history.fromExamples}</p>
+                    {block.lines.map((line) => (
+                      <p key={line} className="text-base leading-relaxed">{line}</p>
+                    ))}
                   </div>
-                )}
+                ))}
                 {history.length === 0 && (
                   <div className="bn-empty">
                     <FrameMark className="bn-mark" />
                     <p className="text-base leading-relaxed">{copy.history.empty}</p>
                   </div>
                 )}
-                <ul className="grid grid-cols-2 gap-2">
-                  {history.map((item) => (
-                    <li key={item.id}>
-                      <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full flex-col items-stretch gap-2 p-2 text-left" onClick={() => openStored(item)}>
-                        {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="aspect-[3/4] w-full rounded-lg object-cover" />}
-                        <span className="px-1 text-base">{item.sampleLabel || item.localDate}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                {history.some((item) => !item.sample) && (
+                  <>
+                    <p className="mb-2 text-base">{copy.history.yours}</p>
+                    <ul className="mb-4 grid grid-cols-2 gap-2">
+                      {history.filter((item) => !item.sample).map((item) => (
+                        <li key={item.id}>
+                          <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full flex-col items-stretch gap-2 p-2 text-left" onClick={() => openStored(item)}>
+                            {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="aspect-[3/4] w-full rounded-lg object-cover" />}
+                            <span className="px-1 text-base">{item.localDate}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {history.some((item) => item.sample) && (
+                  <>
+                    <p className="mb-2 text-base">{copy.history.examples}</p>
+                    <ul className="grid grid-cols-2 gap-2">
+                      {history.filter((item) => item.sample).map((item) => (
+                        <li key={item.id}>
+                          <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full flex-col items-stretch gap-2 p-2 text-left" onClick={() => openStored(item)}>
+                            {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="aspect-[3/4] w-full rounded-lg object-cover" />}
+                            <span className="px-1 text-base">{item.sampleLabel || item.localDate}</span>
+                            <span className="px-1 text-sm">{copy.sample.badge}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </>
             )}
 

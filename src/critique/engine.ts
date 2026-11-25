@@ -108,7 +108,7 @@ export async function runCritique(input: CritiqueRequest, options: EngineOptions
     throw new CritiqueRequestError(
       503,
       "missing_key",
-      "Blikra doesn't have a critique key yet. Add your own under Settings, or set GEMINI_API_KEY for the server.",
+      "I can't look at a new photo right now. This copy has no critique key. The eight examples still work.",
     );
   }
 

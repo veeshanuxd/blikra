@@ -19,7 +19,7 @@ test("the dog caption uses the stored EXIF, with spaces the eye can scan", () =>
   );
 });
 
-test("a similar earlier photo is named only when the lens is close", () => {
+test("a close photo of yours is preferred, and an example is labeled as an example", () => {
   const dog = SAMPLES.find((item) => item.id === "04");
   assert.ok(dog);
   const earlier = {
@@ -32,18 +32,25 @@ test("a similar earlier photo is named only when the lens is close", () => {
     id: "far",
     localDate: "2026-11-03",
     sample: false,
+    sampleLabel: "Far",
     exif: { ...dog.exif, focalLength: "24mm" },
   } as StoredCritique;
-  const sample = { ...earlier, id: "sample", sample: true } as StoredCritique;
+  const sample = { ...earlier, id: "sample", sample: true, sampleLabel: "Dog example" } as StoredCritique;
   const line = compareWithEarlier(dog.exif, [far, sample, earlier]);
   assert.ok(line);
+  assert.match(line, /one of your photos/);
   assert.match(line, /2 Nov/);
   assert.match(line, /180 mm/);
   assert.match(line, /200 mm/);
-  assert.match(line, /f\/5\.6/);
-  assert.match(line, /f\/8\.0/);
-  assert.doesNotMatch(line, /24 mm/);
-  assert.equal(compareWithEarlier(dog.exif, [far, sample]), null);
+  assert.doesNotMatch(line, /example/i);
+  const fromExample = compareWithEarlier(dog.exif, [sample]);
+  assert.ok(fromExample);
+  assert.match(fromExample, /An example, not one of your photos/);
+  assert.match(fromExample, /Dog example/);
+  const notClose = compareWithEarlier(dog.exif, [far]);
+  assert.ok(notClose);
+  assert.match(notClose, /None of your photos is close/);
+  assert.match(notClose, /24 mm/);
   assert.equal(compareWithEarlier(dog.exif, [earlier], "past"), null);
 });
 

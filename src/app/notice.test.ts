@@ -19,26 +19,37 @@ function photo(id: string, scores: Critique["scores"], sample = false): StoredCr
   };
 }
 
-test("examples do not count as your photos", () => {
-  assert.deepEqual(whatINotice([photo("1", { framing: 40, composition: 50, lighting: 60, exposure: 70 }, true)]), []);
+test("examples are a separate block, not counted as your photos", () => {
+  const blocks = whatINotice([photo("1", { framing: 40, composition: 50, lighting: 60, exposure: 70 }, true)]);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].source, "examples");
+  assert.match(blocks[0].lines[0], /example/);
+  assert.doesNotMatch(blocks[0].lines.join(" "), /your photos/);
 });
 
 test("one photo names the lowest score and invents no trend", () => {
-  const lines = whatINotice([photo("2", { framing: 30, composition: 70, lighting: 80, exposure: 60 })]);
-  assert.deepEqual(lines, [
+  const blocks = whatINotice([photo("2", { framing: 30, composition: 70, lighting: 80, exposure: 60 })]);
+  assert.equal(blocks[0].source, "yours");
+  assert.deepEqual(blocks[0].lines, [
     "I have one photo of yours so far.",
-    "On the last photo, framing is the lowest score.",
+    "On your last photo, framing is the lowest score.",
   ]);
 });
 
-test("each pillar gets at most one trend, and only from a real change", () => {
-  const lines = whatINotice([
+test("your photos and the examples are both reported, kept apart", () => {
+  const blocks = whatINotice([
     photo("1", { framing: 40, composition: 50, lighting: 50, exposure: 50 }),
     photo("2", { framing: 55, composition: 50, lighting: 40, exposure: 51 }),
+    photo("3", { framing: 20, composition: 20, lighting: 20, exposure: 80 }, true),
+    photo("4", { framing: 40, composition: 20, lighting: 20, exposure: 80 }, true),
   ]);
-  assert.match(lines.join(" "), /I have looked at 2 of your photos/);
-  assert.equal(lines.filter((line) => line.startsWith("Framing")).length, 1);
-  assert.match(lines.join("\n"), /Framing is a little stronger/);
-  assert.match(lines.join("\n"), /Light is a little quieter/);
-  assert.doesNotMatch(lines.join("\n"), /streak|Composition is|Exposure is/i);
+  assert.deepEqual(blocks.map((block) => block.source), ["yours", "examples"]);
+  const yours = blocks[0].lines.join("\n");
+  const examples = blocks[1].lines.join("\n");
+  assert.match(yours, /I have looked at 2 of your photos/);
+  assert.match(yours, /Framing is a little stronger than in your earlier photos/);
+  assert.match(yours, /Light is a little quieter than in your earlier photos/);
+  assert.match(examples, /2 examples/);
+  assert.match(examples, /earlier examples/);
+  assert.doesNotMatch(yours, /streak/i);
 });

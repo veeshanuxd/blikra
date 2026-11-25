@@ -10,8 +10,8 @@ Each feature uses data already on this phone or already in the critique. Nothing
 | Larger text, higher contrast, reduce motion | Privacy | Your choice, or the system setting until you choose |
 | Share notes or a card | Next time | The notes on this photo, and the photo itself for the card |
 | Quiet score | Next time, behind "See the score" | This critique's overall score and the four scores |
-| What I notice | Past photos | Your own photos only. Example photos are left out. At most one change per pillar. No streak |
-| Camera comparison | Camera settings | An earlier photo of yours whose lens is close. Both sets of stored numbers |
+| What I notice | Past photos | Your photos and the eight examples, in separate blocks. At most one change per pillar. No streak |
+| Camera comparison | Camera settings | A close earlier photo of yours if you have one. Otherwise a labeled example, or the nearest lens if none is close |
 | A short lesson | Next time | This critique's weak note and its first reshoot step |
 | What you like, what you want to practice | About you | Chips and a note you save. The next critique receives them |
 | Choose a few, then pick one | Home, "Choose a few" | The files you just picked. Only the one you choose is sent for notes |

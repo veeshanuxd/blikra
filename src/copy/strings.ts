@@ -31,8 +31,8 @@ export const copy = {
   failed: {
     title: "I can't look at this photo right now.",
     file: "This file is not a photo I can open. Choose a different one.",
-    network: "I can't reach the service. Check your connection, then try again.",
-    down: "The service is not answering. Try again in a moment, or use a sample.",
+    network: "I can't reach the service. Check your connection. The eight examples still work.",
+    down: "I can't look at a new photo right now. The service is not available. The eight examples still work.",
     retry: "Try again",
     sample: "Try sample",
   },
@@ -173,7 +173,11 @@ export const copy = {
     empty: "No photos yet. Choose a photo to start.",
     open: "Open this photo",
     notice: "What I notice",
-    yoursNone: "No photos of yours yet. The examples do not count.",
+    fromYours: "From your photos",
+    fromExamples: "From the examples, not your photos",
+    yours: "Your photos",
+    examples: "Examples",
+    yoursNone: "No photos of yours yet.",
   },
   settings: {
     title: "Privacy",

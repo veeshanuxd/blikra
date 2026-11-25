@@ -103,26 +103,43 @@ const PILLAR_WORDS: Record<PillarName, string> = {
   Exposure: "Exposure",
 };
 
-/** Plain sentences from the photographer's own photos. Samples are left out. No streaks. */
-export function whatINotice(history: StoredCritique[]): string[] {
-  const own = history.filter((item) => !item.sample);
-  if (own.length === 0) return [];
-  const progress = deriveProgress(own);
+export interface NoticeBlock {
+  source: "yours" | "examples";
+  lines: string[];
+}
+
+function noticeLines(items: StoredCritique[], source: "yours" | "examples"): string[] {
+  const progress = deriveProgress(items);
+  const count = items.length;
   const lines = [
-    own.length === 1 ? "I have one photo of yours so far." : `I have looked at ${own.length} of your photos.`,
+    source === "yours"
+      ? count === 1 ? "I have one photo of yours so far." : `I have looked at ${count} of your photos.`
+      : count === 1 ? "There is one example so far." : `There are ${count} examples.`,
   ];
   if (progress.weakest) {
-    lines.push(`On the last photo, ${PILLAR_WORDS[progress.weakest].toLowerCase()} is the lowest score.`);
+    const which = source === "yours" ? "your last photo" : "the last example";
+    lines.push(`On ${which}, ${PILLAR_WORDS[progress.weakest].toLowerCase()} is the lowest score.`);
   }
+  const earlier = source === "yours" ? "your earlier photos" : "the earlier examples";
   for (const name of Object.keys(PILLAR_KEYS) as PillarName[]) {
     const change = progress.pillars[name].improvement;
     if (change == null || Math.abs(change) < 3) continue;
     const word = PILLAR_WORDS[name];
     lines.push(change > 0
-      ? `${word} is a little stronger than in your earlier photos.`
-      : `${word} is a little quieter than in your earlier photos.`);
+      ? `${word} is a little stronger than in ${earlier}.`
+      : `${word} is a little quieter than in ${earlier}.`);
   }
   return lines;
+}
+
+/** Sentences from your photos, and from the examples, kept apart. No streaks. */
+export function whatINotice(history: StoredCritique[]): NoticeBlock[] {
+  const own = history.filter((item) => !item.sample);
+  const examples = history.filter((item) => item.sample);
+  const blocks: NoticeBlock[] = [];
+  if (own.length) blocks.push({ source: "yours", lines: noticeLines(own, "yours") });
+  if (examples.length) blocks.push({ source: "examples", lines: noticeLines(examples, "examples") });
+  return blocks;
 }
 
 export function focalBuckets(history: StoredCritique[]): Array<{ range: string; count: number; percentage: number }> | null {

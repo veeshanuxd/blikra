@@ -61,35 +61,65 @@ function dayLabel(localDate: string): string {
   return `${day} ${MONTHS[month - 1]}`;
 }
 
-/** A real earlier photo of yours with a similar lens. Null when none is close. */
-export function compareWithEarlier(current: ExifFacts, history: StoredCritique[], skipId?: string | null): string | null {
+function nearestLens(current: ExifFacts, pool: StoredCritique[], skipId?: string | null): { item: StoredCritique; gap: number } | null {
   const focal = numberBefore(current.focalLength, "mm");
-  const own = history.filter((item) => !item.sample && item.id !== skipId);
+  if (focal == null || focal === 0) return null;
   let best: StoredCritique | null = null;
   let bestGap = Infinity;
-  for (const item of own) {
-    const other = numberBefore(item.exif.focalLength, "mm");
-    if (focal == null || other == null || focal === 0) continue;
+  for (const item of pool) {
+    if (item.id === skipId) continue;
+    const other = numberBefore(item.exif?.focalLength, "mm");
+    if (other == null) continue;
     const gap = Math.abs(other - focal) / focal;
-    if (gap <= 0.35 && gap < bestGap) {
+    if (gap < bestGap) {
       best = item;
       bestGap = gap;
     }
   }
-  if (!best) return null;
+  return best ? { item: best, gap: bestGap } : null;
+}
+
+function settingPairs(then: ExifFacts, now: ExifFacts): string[] {
   const pairs: string[] = [];
-  const push = (label: string, then: string | null, now: string | null) => {
-    if (!then || !now) return;
-    pairs.push(`${label} ${then} then, ${now} now`);
-  };
-  push("Lens", spaced(best.exif.focalLength, "mm"), spaced(current.focalLength, "mm"));
-  if (best.exif.aperture && current.aperture) pairs.push(`opening ${best.exif.aperture} then, ${current.aperture} now`);
-  push("shutter", spaced(best.exif.shutter, "s"), spaced(current.shutter, "s"));
-  const thenIso = numberBefore(best.exif.iso, "ISO");
-  const nowIso = numberBefore(current.iso, "ISO");
+  const thenLens = spaced(then.focalLength, "mm");
+  const nowLens = spaced(now.focalLength, "mm");
+  if (thenLens && nowLens) pairs.push(`Lens ${thenLens} then, ${nowLens} now`);
+  if (then.aperture && now.aperture) pairs.push(`opening ${then.aperture} then, ${now.aperture} now`);
+  const thenShutter = spaced(then.shutter, "s");
+  const nowShutter = spaced(now.shutter, "s");
+  if (thenShutter && nowShutter) pairs.push(`shutter ${thenShutter} then, ${nowShutter} now`);
+  const thenIso = numberBefore(then.iso, "ISO");
+  const nowIso = numberBefore(now.iso, "ISO");
   if (thenIso != null && nowIso != null) pairs.push(`ISO ${thenIso} then, ${nowIso} now`);
-  if (pairs.length === 0) return null;
-  return `On ${dayLabel(best.localDate)} your photo was close to this lens. ${pairs.join(". ")}.`;
+  return pairs;
+}
+
+/**
+ * Compare with an earlier photo that has a real lens.
+ * Your own photos come first. Examples are used only when you have no close photo,
+ * and the sentence says they are examples.
+ */
+export function compareWithEarlier(current: ExifFacts, history: StoredCritique[], skipId?: string | null): string | null {
+  const own = nearestLens(current, history.filter((item) => !item.sample), skipId);
+  const examples = nearestLens(current, history.filter((item) => item.sample), skipId);
+  const chosen = own ?? examples;
+  if (!chosen) return null;
+  const example = Boolean(chosen.item.sample);
+  const name = chosen.item.sampleLabel || "An example";
+  const when = dayLabel(chosen.item.localDate);
+  const pairs = settingPairs(chosen.item.exif, current);
+  const numbers = pairs.length ? ` ${pairs.join(". ")}.` : "";
+  if (chosen.gap <= 0.35) {
+    return example
+      ? `An example, not one of your photos. ${name}, on ${when}, was close to this lens.${numbers}`
+      : `On ${when} one of your photos was close to this lens.${numbers}`;
+  }
+  const thenLens = spaced(chosen.item.exif.focalLength, "mm");
+  const nowLens = spaced(current.focalLength, "mm");
+  if (!thenLens || !nowLens) return null;
+  return example
+    ? `An example, not one of your photos. Nothing here is close to this ${nowLens} lens. The nearest example is ${name}, ${thenLens}, on ${when}.`
+    : `None of your photos is close to this ${nowLens} lens. The nearest is ${thenLens}, on ${when}.`;
 }
 
 function spaced(value: string | null, unit: string): string | null {

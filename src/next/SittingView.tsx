@@ -463,6 +463,7 @@ export function SittingView({
 
       {!panel && !intentAsk && (
         <div className="bn-photo-bar">
+          {sampleId && <p className="text-base leading-snug">{copy.sample.note}</p>}
           {aim && <p className="text-base leading-snug">{goingFor(aim)}</p>}
           {critique?.detectedGenre && <p className="text-base leading-snug">{genreLine(critique.detectedGenre)}</p>}
           <p className="text-base leading-snug">
@@ -648,6 +649,7 @@ export function SittingView({
           {panel.mode === "list" && (
             <>
               <h2 id="note-title" className="sr-only">{copy.guide.listTitle}</h2>
+              {sampleId && <p className="mb-2 text-base leading-snug">{copy.sample.note}</p>}
               {aim && <p className="mb-2 text-base leading-snug">{goingFor(aim)}</p>}
               {critique?.detectedGenre && <p className="mb-2 text-base leading-snug">{genreLine(critique.detectedGenre)}</p>}
               <ul className="bn-note-cards">
