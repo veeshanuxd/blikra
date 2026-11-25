@@ -1,4 +1,5 @@
 import type { ExifFacts } from "../critique/types";
+import type { StoredCritique } from "../storage/history";
 
 /** One quiet line under the photo. Returns null when the file has no settings. */
 export function cameraCaption(exif: ExifFacts | null | undefined): string | null {
@@ -50,6 +51,45 @@ export function cameraExplain(exif: ExifFacts, sampleId?: string): string[] {
   const camera = shortCamera(exif.camera);
   if (camera) lines.push(camera);
   return lines;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function dayLabel(localDate: string): string {
+  const [year, month, day] = localDate.split("-").map(Number);
+  if (!year || !month || !day || month < 1 || month > 12) return localDate;
+  return `${day} ${MONTHS[month - 1]}`;
+}
+
+/** A real earlier photo of yours with a similar lens. Null when none is close. */
+export function compareWithEarlier(current: ExifFacts, history: StoredCritique[], skipId?: string | null): string | null {
+  const focal = numberBefore(current.focalLength, "mm");
+  const own = history.filter((item) => !item.sample && item.id !== skipId);
+  let best: StoredCritique | null = null;
+  let bestGap = Infinity;
+  for (const item of own) {
+    const other = numberBefore(item.exif.focalLength, "mm");
+    if (focal == null || other == null || focal === 0) continue;
+    const gap = Math.abs(other - focal) / focal;
+    if (gap <= 0.35 && gap < bestGap) {
+      best = item;
+      bestGap = gap;
+    }
+  }
+  if (!best) return null;
+  const pairs: string[] = [];
+  const push = (label: string, then: string | null, now: string | null) => {
+    if (!then || !now) return;
+    pairs.push(`${label} ${then} then, ${now} now`);
+  };
+  push("Lens", spaced(best.exif.focalLength, "mm"), spaced(current.focalLength, "mm"));
+  if (best.exif.aperture && current.aperture) pairs.push(`opening ${best.exif.aperture} then, ${current.aperture} now`);
+  push("shutter", spaced(best.exif.shutter, "s"), spaced(current.shutter, "s"));
+  const thenIso = numberBefore(best.exif.iso, "ISO");
+  const nowIso = numberBefore(current.iso, "ISO");
+  if (thenIso != null && nowIso != null) pairs.push(`ISO ${thenIso} then, ${nowIso} now`);
+  if (pairs.length === 0) return null;
+  return `On ${dayLabel(best.localDate)} your photo was close to this lens. ${pairs.join(". ")}.`;
 }
 
 function spaced(value: string | null, unit: string): string | null {

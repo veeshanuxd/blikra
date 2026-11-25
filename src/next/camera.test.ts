@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SAMPLES } from "./samples";
-import { cameraAriaLabel, cameraCaption, cameraExplain } from "./camera";
+import type { StoredCritique } from "../storage/history";
+import { cameraAriaLabel, cameraCaption, cameraExplain, compareWithEarlier } from "./camera";
 
 test("a photo with no settings shows nothing", () => {
   assert.equal(cameraCaption(null), null);
@@ -16,6 +17,34 @@ test("the dog caption uses the stored EXIF, with spaces the eye can scan", () =>
     cameraAriaLabel(cameraCaption(dog.exif) || ""),
     "Camera settings: 200 mm · f/8.0 · 1/250 s · ISO 6400 · Canon EOS 550D. Tap to explain.",
   );
+});
+
+test("a similar earlier photo is named only when the lens is close", () => {
+  const dog = SAMPLES.find((item) => item.id === "04");
+  assert.ok(dog);
+  const earlier = {
+    id: "past",
+    localDate: "2026-11-02",
+    sample: false,
+    exif: { ...dog.exif, focalLength: "180mm", aperture: "f/5.6", iso: "800" },
+  } as StoredCritique;
+  const far = {
+    id: "far",
+    localDate: "2026-11-03",
+    sample: false,
+    exif: { ...dog.exif, focalLength: "24mm" },
+  } as StoredCritique;
+  const sample = { ...earlier, id: "sample", sample: true } as StoredCritique;
+  const line = compareWithEarlier(dog.exif, [far, sample, earlier]);
+  assert.ok(line);
+  assert.match(line, /2 Nov/);
+  assert.match(line, /180 mm/);
+  assert.match(line, /200 mm/);
+  assert.match(line, /f\/5\.6/);
+  assert.match(line, /f\/8\.0/);
+  assert.doesNotMatch(line, /24 mm/);
+  assert.equal(compareWithEarlier(dog.exif, [far, sample]), null);
+  assert.equal(compareWithEarlier(dog.exif, [earlier], "past"), null);
 });
 
 test("each sample line names a setting that is actually stored", () => {

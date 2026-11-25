@@ -11,6 +11,7 @@ import { loadProfile, saveProfile, setExperienceLevel } from "../storage/profile
 import { loadSettings, resolvedA11y, saveSettings, type AppSettings } from "../storage/settings";
 import { localDateString } from "../storage/streak";
 import { whatINotice } from "../app/progress";
+import { compareWithEarlier } from "./camera";
 import { paletteFromImage, type Palette } from "./palette";
 import { SAMPLES, sampleById, type SamplePhoto } from "./samples";
 import {
@@ -112,6 +113,7 @@ export function NextApp() {
   const [disagreed, setDisagreed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [aim, setAim] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [systemA11y, setSystemA11y] = useState(() => ({
     contrast: typeof window !== "undefined" && window.matchMedia("(prefers-contrast: more)").matches,
     motion: typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -383,6 +385,7 @@ export function NextApp() {
     setPhoto(item.image);
     setCritique(item.critique);
     setAim(SAMPLE_AIM[item.id] ?? null);
+    setOpenId(null);
     setPhase("talk");
   }
 
@@ -586,6 +589,7 @@ export function NextApp() {
     setPhoto(item.imageDataUrl);
     setUserExif(item.exif);
     setAim(item.intent);
+    setOpenId(item.id);
     setCritique(item.result);
     setBeatId("opening");
     setStep(0);
@@ -718,6 +722,7 @@ export function NextApp() {
           onRetry={() => openSheet("samples")}
           onTryAgain={() => fileRef.current?.click()}
           aim={aim}
+          compareLine={compareWithEarlier(sample?.exif ?? userExif ?? { aperture: null, shutter: null, iso: null, focalLength: null, camera: null, lens: null }, history, openId)}
           intentAsk={phase === "intent"}
           onIntent={(intent) => void lookAtPhoto(intent)}
         />

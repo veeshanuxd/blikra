@@ -48,6 +48,7 @@ export function SittingView({
   aim,
   intentAsk,
   onIntent,
+  compareLine,
 }: {
   photo: string;
   alt: string;
@@ -67,6 +68,7 @@ export function SittingView({
   aim?: string | null;
   intentAsk?: boolean;
   onIntent?: (intent: string | null) => void;
+  compareLine?: string | null;
 }) {
   const notes = useMemo(() => (critique && !looking ? buildNotes(sampleId, critique) : []), [critique, looking, sampleId]);
   const [panel, setPanel] = useState<Panel>(null);
@@ -651,6 +653,7 @@ export function SittingView({
                   <li key={line} className="text-base leading-relaxed">{line}</li>
                 ))}
               </ul>
+              {compareLine && <p className="mt-3 text-base leading-relaxed">{compareLine}</p>}
               <button type="button" className="bn-btn bn-btn-primary mt-auto" onClick={closePanel}>{copy.guide.done}</button>
             </>
           )}
