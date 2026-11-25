@@ -28,6 +28,7 @@ import {
 import { FrameMark } from "./FrameMark";
 import { SAMPLE_AIM } from "./sitting";
 import { SittingView } from "./SittingView";
+import { Viewfinder } from "./Viewfinder";
 import { SeeingLayer } from "./SeeingLayer";
 import "./next.css";
 
@@ -116,6 +117,7 @@ export function NextApp() {
   const [aim, setAim] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [strip, setStrip] = useState<{ url: string; file: File }[] | null>(null);
+  const [finder, setFinder] = useState<boolean | null>(null);
   const [picked, setPicked] = useState(0);
   const [systemA11y, setSystemA11y] = useState(() => ({
     contrast: typeof window !== "undefined" && window.matchMedia("(prefers-contrast: more)").matches,
@@ -717,6 +719,20 @@ export function NextApp() {
           <div className="mt-8 flex flex-col gap-2">
             <button type="button" className="bn-btn bn-btn-primary" onClick={() => fileRef.current?.click()}>{copy.landing.choose}</button>
             <button type="button" className="bn-quiet self-start" onClick={() => manyRef.current?.click()}>{copy.landing.few}</button>
+            <button
+              type="button"
+              className="bn-quiet self-start"
+              onClick={() => {
+                const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<PermissionState> }).requestPermission;
+                if (typeof ask === "function") {
+                  void ask().then((result) => setFinder(result === "granted")).catch(() => setFinder(false));
+                  return;
+                }
+                setFinder(typeof DeviceOrientationEvent !== "undefined");
+              }}
+            >
+              {copy.landing.finder}
+            </button>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="bn-btn bn-btn-tonal" onClick={() => cameraRef.current?.click()}>{copy.landing.take}</button>
               <button type="button" className="bn-btn bn-btn-tonal" id="try-sample" onClick={() => openSheet("samples")}>{copy.landing.sample}</button>
@@ -767,6 +783,10 @@ export function NextApp() {
         if (file) void beginFile(file);
       }} />
       </main>
+
+      {finder !== null && (
+        <Viewfinder levelAllowed={finder} onClose={() => setFinder(null)} onCapture={(file) => { setFinder(null); void beginFile(file); }} />
+      )}
 
       {strip && (
         <div className="absolute inset-0 z-40 flex items-end" style={{ background: "rgba(0,0,0,0.45)" }}>

@@ -337,6 +337,40 @@
   animation: none !important;
 }
 
+.blikra-next .bn-thirds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent 33.2%, rgba(255, 250, 244, 0.45) 33.2%, rgba(255, 250, 244, 0.45) calc(33.2% + 1px), transparent calc(33.2% + 1px)),
+    linear-gradient(to right, transparent 66.6%, rgba(255, 250, 244, 0.45) 66.6%, rgba(255, 250, 244, 0.45) calc(66.6% + 1px), transparent calc(66.6% + 1px)),
+    linear-gradient(to bottom, transparent 33.2%, rgba(255, 250, 244, 0.45) 33.2%, rgba(255, 250, 244, 0.45) calc(33.2% + 1px), transparent calc(33.2% + 1px)),
+    linear-gradient(to bottom, transparent 66.6%, rgba(255, 250, 244, 0.45) 66.6%, rgba(255, 250, 244, 0.45) calc(66.6% + 1px), transparent calc(66.6% + 1px));
+}
+
+.blikra-next .bn-level {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72px;
+  height: 1px;
+  margin-left: -36px;
+  background: rgba(255, 250, 244, 0.9);
+  pointer-events: none;
+}
+
+.blikra-next .bn-hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 48px;
+}
+
+.blikra-next .bn-hist span {
+  flex: 1;
+  background: rgba(255, 250, 244, 0.85);
+}
+
 .blikra-next .bn-field {
   width: 100%;
   min-height: 48px;

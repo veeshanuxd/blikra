@@ -20,6 +20,7 @@ export const copy = {
     yourPhoto: "Your photo",
     sample: "Try sample",
     few: "Choose a few",
+    finder: "Viewfinder",
     photos: "Past photos",
     settings: "Privacy",
     levelAsk: "How plain should I write?",
@@ -203,6 +204,12 @@ export const copy = {
     newPhoto: "Go back",
   },
   camera: "Camera settings",
+  finder: {
+    take: "Take the photo",
+    none: "This device has no camera I can open. Take photo still uses the system camera.",
+    level: "No level on this device.",
+    light: "The bars show how light and dark the frame is.",
+  },
   pick: {
     title: "Which photo should I look at?",
     help: "I will write notes for the one you choose.",
