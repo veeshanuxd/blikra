@@ -10,6 +10,7 @@ import { clearHistory, deleteCritiques, loadHistory, saveCritique, type StoredCr
 import { loadProfile, saveProfile, setExperienceLevel } from "../storage/profile";
 import { loadSettings, resolvedA11y, saveSettings, type AppSettings } from "../storage/settings";
 import { localDateString } from "../storage/streak";
+import { whatINotice } from "../app/progress";
 import { paletteFromImage, type Palette } from "./palette";
 import { SAMPLES, sampleById, type SamplePhoto } from "./samples";
 import {
@@ -787,6 +788,18 @@ export function NextApp() {
 
             {sheet === "history" && (
               <>
+                {history.length > 0 && (
+                  <div className="mb-4 flex flex-col gap-2">
+                    <p className="text-base">{copy.history.notice}</p>
+                    {whatINotice(history).length === 0 ? (
+                      <p className="text-base leading-relaxed">{copy.history.yoursNone}</p>
+                    ) : (
+                      whatINotice(history).map((line) => (
+                        <p key={line} className="text-base leading-relaxed">{line}</p>
+                      ))
+                    )}
+                  </div>
+                )}
                 {history.length === 0 && (
                   <div className="bn-empty">
                     <FrameMark className="bn-mark" />

@@ -165,6 +165,8 @@ export const copy = {
     title: "Past photos",
     empty: "No photos yet. Choose a photo to start.",
     open: "Open this photo",
+    notice: "What I notice",
+    yoursNone: "No photos of yours yet. The examples do not count.",
   },
   settings: {
     title: "Privacy",

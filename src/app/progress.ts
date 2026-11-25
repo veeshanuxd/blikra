@@ -96,6 +96,35 @@ export function displayExif(value: string | null): string {
   return value ?? "Missing";
 }
 
+const PILLAR_WORDS: Record<PillarName, string> = {
+  Framing: "Framing",
+  Composition: "Composition",
+  Lighting: "Light",
+  Exposure: "Exposure",
+};
+
+/** Plain sentences from the photographer's own photos. Samples are left out. No streaks. */
+export function whatINotice(history: StoredCritique[]): string[] {
+  const own = history.filter((item) => !item.sample);
+  if (own.length === 0) return [];
+  const progress = deriveProgress(own);
+  const lines = [
+    own.length === 1 ? "I have one photo of yours so far." : `I have looked at ${own.length} of your photos.`,
+  ];
+  if (progress.weakest) {
+    lines.push(`On the last photo, ${PILLAR_WORDS[progress.weakest].toLowerCase()} is the lowest score.`);
+  }
+  for (const name of Object.keys(PILLAR_KEYS) as PillarName[]) {
+    const change = progress.pillars[name].improvement;
+    if (change == null || Math.abs(change) < 3) continue;
+    const word = PILLAR_WORDS[name];
+    lines.push(change > 0
+      ? `${word} is a little stronger than in your earlier photos.`
+      : `${word} is a little quieter than in your earlier photos.`);
+  }
+  return lines;
+}
+
 export function focalBuckets(history: StoredCritique[]): Array<{ range: string; count: number; percentage: number }> | null {
   const ranges = [
     { range: "<24mm", test: (value: number) => value < 24 },
