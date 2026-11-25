@@ -20,8 +20,6 @@ export function SeeingLayer({
   if (comparing || reveal < 0) return null;
   const seeing = critique.seeing;
   const subject = seeing?.subject ?? { x: 0.15, y: 0.2, width: 0.7, height: 0.6 };
-  const attention = seeing?.attention ?? [];
-  const path = attention.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x * 100} ${point.y * 100}`).join(" ");
   const eye = critique.works[0]?.region;
   const eyeY = eye ? (eye.y + eye.height / 2) * 100 : 42;
   const light = seeing?.light.degrees ?? 20;
@@ -46,14 +44,7 @@ export function SeeingLayer({
           <rect width="100" height="100" fill="rgba(0,0,0,0.5)" mask="url(#bn-subject)" />
         </>
       )}
-      {!ring && instrument === "attention" && path && (
-        <>
-          <path className="bn-draw" d={path} fill="none" stroke="rgba(255,250,244,0.85)" strokeWidth="0.7" vectorEffect="non-scaling-stroke" />
-          {attention.map((point) => (
-            <circle key={`${point.x}-${point.y}`} cx={point.x * 100} cy={point.y * 100} r={1.1 + point.weight} fill="rgba(255,250,244,0.9)" />
-          ))}
-        </>
-      )}
+      {/* Attention waypoints were the small white marks on the photo. The number and its leader already point at the subject. */}
       {(instrument === "eye-line" || instrument === "gaze") && (
         <line className="bn-draw" x1="6" y1={eyeY} x2="94" y2={eyeY} stroke="rgba(255,250,244,0.9)" strokeWidth="0.45" vectorEffect="non-scaling-stroke" />
       )}
@@ -71,7 +62,6 @@ export function SeeingLayer({
       {!ring && instrument === "light" && (
         <g stroke="rgba(255,250,244,0.9)" fill="none" strokeWidth="0.6" vectorEffect="non-scaling-stroke">
           <line className="bn-draw" x1={lx} y1={ly} x2={targetX} y2={targetY} />
-          <circle cx={lx} cy={ly} r="1.6" fill="rgba(255,250,244,0.9)" />
         </g>
       )}
       {ring && (

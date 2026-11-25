@@ -14,6 +14,8 @@ export interface PhotoNote {
   instrument: InstrumentId | null;
   tool: NoteTool;
   pattern: boolean;
+  /** Which way the number steps off the subject when the automatic side would cover it. */
+  side?: "left" | "right" | "up" | "down";
 }
 
 const NOTES: Record<string, Omit<PhotoNote, "id">[]> = {
@@ -24,8 +26,8 @@ const NOTES: Record<string, Omit<PhotoNote, "id">[]> = {
   ],
   "02": [
     { kind: "works", x: 0.56, y: 0.22, headline: "Light from the left shows the face.", body: "The soft light leaves the right side in shadow. That is what gives the statue its shape.", instrument: "light", tool: null, pattern: false },
-    { kind: "improve", x: 0.12, y: 0.42, headline: "The bottle pulls you away.", body: "The bright blue fights the calm statue. Move the bottle out so the statue can stand alone.", instrument: null, tool: "crop", pattern: true },
-    { kind: "improve", x: 0.14, y: 0.08, headline: "The top of the bottle is cut off.", body: "The frame slices the bottle and the base of the statue. Step back so both objects sit fully inside.", instrument: null, tool: null, pattern: false },
+    { kind: "improve", x: 0.12, y: 0.42, headline: "The bottle pulls you away.", body: "The bright blue fights the calm statue. Move the bottle out so the statue can stand alone.", instrument: null, tool: "crop", pattern: true, side: "right" },
+    { kind: "improve", x: 0.14, y: 0.08, headline: "The top of the bottle is cut off.", body: "The frame slices the bottle and the base of the statue. Step back so both objects sit fully inside.", instrument: null, tool: null, pattern: false, side: "right" },
   ],
   "03": [
     { kind: "works", x: 0.5, y: 0.46, headline: "The bright opening is the picture.", body: "The brick walls lead the eye straight to the daylight. That frame is already doing the work.", instrument: "attention", tool: null, pattern: false },
@@ -38,11 +40,11 @@ const NOTES: Record<string, Omit<PhotoNote, "id">[]> = {
     { kind: "improve", x: 0.78, y: 0.74, headline: "The ball is hard to see.", body: "A small green ball sits by the front paw, partly in the grass. Clear a little grass if you want it to read.", instrument: null, tool: null, pattern: false },
   ],
   "05": [
-    { kind: "works", x: 0.36, y: 0.58, headline: "The path leads to the two people.", body: "Their long shadows fall on the pale path. That contrast is the strong part of the photo.", instrument: "attention", tool: null, pattern: false },
+    { kind: "works", x: 0.36, y: 0.58, headline: "The path leads to the two people.", body: "Their long shadows fall on the pale path. That contrast is the strong part of the photo.", instrument: "attention", tool: null, pattern: false, side: "left" },
     { kind: "improve", x: 0.5, y: 0.2, headline: "The mountain takes the top.", body: "The dark slope fills more of the photo than the people. Tilt down so the path and the people lead.", instrument: "thirds", tool: "thirds", pattern: false },
   ],
   "06": [
-    { kind: "works", x: 0.48, y: 0.6, headline: "The two people are the quiet moment.", body: "They sit still and look out over the water. Their outline is clear against the lake.", instrument: "eye-line", tool: null, pattern: false },
+    { kind: "works", x: 0.48, y: 0.6, headline: "The two people are the quiet moment.", body: "They sit still and look out over the water. Their outline is clear against the lake.", instrument: "eye-line", tool: null, pattern: false, side: "left" },
     { kind: "improve", x: 0.14, y: 0.28, headline: "The red flag covers the lake.", body: "It is large and bright, so the eye hits it first. Step past the flag so the people can hold the photo.", instrument: null, tool: "crop", pattern: false },
     { kind: "improve", x: 0.78, y: 0.48, headline: "The sign pulls the eye.", body: "The white board beside them breaks the quiet. Shift until the sign leaves the frame.", instrument: null, tool: null, pattern: false },
   ],

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Critique, Region } from "../critique/types";
 import { copy, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
 import { loadProfile, saveProfile } from "../storage/profile";
+import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
 import { SeeingLayer } from "./SeeingLayer";
 import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
@@ -199,6 +200,10 @@ export function SittingView({
 
   const active = panel && (panel.mode === "note" || panel.mode === "tool") ? notes[panel.index] : null;
   const seenCount = seen.size;
+  const spots = useMemo(
+    () => (fit.width > 0 ? placeDots(notes.map((note) => ({ x: note.x, y: note.y, side: note.side })), fit.width, fit.height) : []),
+    [notes, fit.width, fit.height],
+  );
 
   return (
     <div className="bn-photo">
@@ -222,13 +227,29 @@ export function SittingView({
             {critique && panel?.mode === "tool" && active?.tool && !comparing && (
               <SeeingLayer critique={critique} instrument={active.tool === "crop" ? "crop" : active.tool} crop={crop} comparing={false} reveal={1} />
             )}
+            {fit.width > 0 && (
+              <svg className="bn-leaders" viewBox={`0 0 ${fit.width} ${fit.height}`} aria-hidden="true">
+                {notes.map((note, index) => {
+                  const spot = spots[index];
+                  if (!spot) return null;
+                  const line = leaderLine(spot, note, fit.width, fit.height);
+                  if (!line) return null;
+                  return (
+                    <g key={note.id}>
+                      <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} stroke="rgba(18,16,14,0.55)" strokeWidth="3" strokeLinecap="round" />
+                      <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} stroke="rgba(255,250,244,0.92)" strokeWidth="1.25" strokeLinecap="round" />
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
             {notes.map((note, index) => (
               <button
                 key={note.id}
                 id={`note-dot-${index}`}
                 type="button"
                 className={`bn-note-dot${note.kind === "improve" ? " is-improve" : ""}${kept.has(note.id) ? " is-kept" : ""}${seen.has(index) ? " is-seen" : ""}${index === 0 && !seen.has(0) ? " is-start" : ""}`}
-                style={{ left: `${note.x * 100}%`, top: `${note.y * 100}%` }}
+                style={{ left: `${(spots[index]?.x ?? note.x) * 100}%`, top: `${(spots[index]?.y ?? note.y) * 100}%` }}
                 onClick={(event) => {
                   event.stopPropagation();
                   openNote(index, event.currentTarget);
@@ -345,17 +366,17 @@ export function SittingView({
               <>
                 <p className="bn-serif text-[1.45rem] leading-snug">{kept.has(active.id) ? copy.guide.kept : active.headline}</p>
                 {!kept.has(active.id) && <p className="mt-3 text-base leading-relaxed">{active.body}</p>}
-                {active.pattern && !kept.has(active.id) && (
-                  <p className="bn-callout mt-3 text-base leading-relaxed"><span className="block">{copy.guide.pattern}</span>{copy.beats.habit}</p>
-                )}
                 {active.kind === "improve" && !kept.has(active.id) && (
                   <div className="mt-4">
                     <p className="text-base">{copy.guide.want}</p>
-                    <div className="mt-2 flex flex-col gap-2">
-                      <button type="button" className="bn-btn bn-btn-tonal w-full" onClick={() => keepNote(active)}>{copy.guide.yes}</button>
-                      <button type="button" className="bn-text" onClick={() => undefined}>{copy.guide.no}</button>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <button type="button" className="bn-btn bn-btn-tonal" onClick={() => undefined}>{copy.guide.no}</button>
+                      <button type="button" className="bn-btn bn-btn-tonal" onClick={() => keepNote(active)}>{copy.guide.yes}</button>
                     </div>
                   </div>
+                )}
+                {active.pattern && !kept.has(active.id) && (
+                  <p className="bn-callout mt-3 text-base leading-relaxed"><span className="block">{copy.guide.pattern}</span>{copy.beats.habit}</p>
                 )}
                 {active.tool && !kept.has(active.id) && (
                   <button type="button" className="bn-btn bn-btn-primary mt-4 w-full" onClick={() => setPanel({ mode: "tool", index: panel.index })}>{copy.guide.try}</button>
@@ -365,7 +386,7 @@ export function SittingView({
           </div>
           {panel.mode === "note" && (
             <div className="mt-2 flex gap-2">
-              <button type="button" className="bn-btn bn-btn-tonal" disabled={panel.index === 0} onClick={() => openNote(panel.index - 1)}>{copy.guide.previous}</button>
+              <button type="button" className="bn-btn bn-btn-tonal" disabled={panel.index === 0} aria-disabled={panel.index === 0} onClick={() => openNote(panel.index - 1)}>{copy.guide.previous}</button>
               <button
                 type="button"
                 className="bn-btn bn-btn-primary"
