@@ -80,6 +80,7 @@ function interpret(text: string): string | null {
 
 export function NextApp() {
   const fileRef = useRef<HTMLInputElement>(null);
+  const manyRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -114,6 +115,8 @@ export function NextApp() {
   const [notice, setNotice] = useState<string | null>(null);
   const [aim, setAim] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [strip, setStrip] = useState<{ url: string; file: File }[] | null>(null);
+  const [picked, setPicked] = useState(0);
   const [systemA11y, setSystemA11y] = useState(() => ({
     contrast: typeof window !== "undefined" && window.matchMedia("(prefers-contrast: more)").matches,
     motion: typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -395,6 +398,25 @@ export function NextApp() {
     if (phase === "invite") pushLayer();
     if (sheet) requestBack();
     showSample(item);
+  }
+
+  function clearStrip() {
+    setStrip((current) => {
+      current?.forEach((item) => URL.revokeObjectURL(item.url));
+      return null;
+    });
+    setPicked(0);
+  }
+
+  function takeStrip(files: FileList | null) {
+    const list = [...(files ?? [])].filter((file) => file.type.startsWith("image/"));
+    if (list.length === 0) return;
+    if (list.length === 1) {
+      void beginFile(list[0]);
+      return;
+    }
+    setStrip(list.map((file) => ({ url: URL.createObjectURL(file), file })));
+    setPicked(0);
   }
 
   async function beginFile(file: File) {
@@ -694,6 +716,7 @@ export function NextApp() {
           {notice && <p className="mt-4 max-w-[20rem] text-base leading-relaxed">{notice}</p>}
           <div className="mt-8 flex flex-col gap-2">
             <button type="button" className="bn-btn bn-btn-primary" onClick={() => fileRef.current?.click()}>{copy.landing.choose}</button>
+            <button type="button" className="bn-quiet self-start" onClick={() => manyRef.current?.click()}>{copy.landing.few}</button>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="bn-btn bn-btn-tonal" onClick={() => cameraRef.current?.click()}>{copy.landing.take}</button>
               <button type="button" className="bn-btn bn-btn-tonal" id="try-sample" onClick={() => openSheet("samples")}>{copy.landing.sample}</button>
@@ -728,6 +751,11 @@ export function NextApp() {
         />
       )}
 
+      <input ref={manyRef} type="file" accept="image/*" multiple className="sr-only" aria-label={copy.landing.few} onChange={(event) => {
+        const files = event.target.files;
+        event.target.value = "";
+        takeStrip(files);
+      }} />
       <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label={copy.landing.choose} onChange={(event) => {
         const file = event.target.files?.[0];
         event.target.value = "";
@@ -739,6 +767,41 @@ export function NextApp() {
         if (file) void beginFile(file);
       }} />
       </main>
+
+      {strip && (
+        <div className="absolute inset-0 z-40 flex items-end" style={{ background: "rgba(0,0,0,0.45)" }}>
+          <div className="bn-sheet relative z-10 w-full" role="dialog" aria-labelledby="pick-title">
+            <div className="bn-handle" aria-hidden="true" />
+            <h2 id="pick-title" className="bn-serif text-[1.6rem] leading-tight">{copy.pick.title}</h2>
+            <p className="mt-2 text-base leading-relaxed">{copy.pick.help}</p>
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
+              {strip.map((item, index) => (
+                <button
+                  key={item.url}
+                  type="button"
+                  className="bn-chip shrink-0 p-1"
+                  aria-pressed={index === picked}
+                  onClick={() => setPicked(index)}
+                >
+                  <img src={item.url} alt="" className="h-24 w-20 rounded-lg object-cover" />
+                </button>
+              ))}
+            </div>
+            <button type="button" className="bn-quiet" onClick={clearStrip}>{copy.pick.cancel}</button>
+            <button
+              type="button"
+              className="bn-btn bn-btn-primary mt-2"
+              onClick={() => {
+                const file = strip[picked]?.file;
+                clearStrip();
+                if (file) void beginFile(file);
+              }}
+            >
+              {copy.pick.use}
+            </button>
+          </div>
+        </div>
+      )}
 
       {sheet && (
         <div className="absolute inset-0 z-40 flex items-end" style={{ background: "rgba(0,0,0,0.45)" }} onKeyDown={(event) => {

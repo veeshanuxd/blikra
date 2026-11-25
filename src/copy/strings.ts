@@ -19,6 +19,7 @@ export const copy = {
     take: "Take photo",
     yourPhoto: "Your photo",
     sample: "Try sample",
+    few: "Choose a few",
     photos: "Past photos",
     settings: "Privacy",
     levelAsk: "How plain should I write?",
@@ -202,6 +203,12 @@ export const copy = {
     newPhoto: "Go back",
   },
   camera: "Camera settings",
+  pick: {
+    title: "Which photo should I look at?",
+    help: "I will write notes for the one you choose.",
+    use: "Use this photo",
+    cancel: "Not now",
+  },
   intent: {
     title: "What were you going for?",
     help: "You can skip this. It only helps me look for what you meant.",
