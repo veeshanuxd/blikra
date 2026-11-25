@@ -370,6 +370,10 @@
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.blikra-next .bn-looking {
+  filter: brightness(0.78) saturate(0.92);
+}
+
 .blikra-next .bn-leaders {
   position: absolute;
   inset: 0;

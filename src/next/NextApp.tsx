@@ -6,7 +6,6 @@ import { prepareImage } from "../app/prepare-image";
 import { readPhotoFacts } from "../app/read-exif";
 import { useSpeechInput } from "../app/speech";
 import { copy, sampleVoice } from "../copy/strings";
-import { SplashScreen } from "../app/components/blikra/SplashScreen";
 import { clearHistory, deleteCritiques, loadHistory, saveCritique, type StoredCritique } from "../storage/history";
 import { loadProfile, saveProfile, setExperienceLevel } from "../storage/profile";
 import { loadSettings, saveSettings, type AppSettings } from "../storage/settings";
@@ -35,8 +34,8 @@ const FALLBACK: Palette = {
   wash: "rgba(16, 14, 12, 0.92)",
 };
 
-type Phase = "splash" | "invite" | "looking" | "talk";
-type SheetName = "samples" | "history" | "profile" | "settings" | "notes" | null;
+type Phase = "invite" | "looking" | "talk";
+type SheetName = "samples" | "history" | "profile" | "settings" | "place" | null;
 
 function buzz() {
   navigator.vibrate?.(12);
@@ -73,7 +72,7 @@ export function NextApp() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const depth = useRef(0);
   const [frame, setFrame] = useState({ left: 0, top: 0, width: 0, height: 0 });
-  const [phase, setPhase] = useState<Phase>("splash");
+  const [phase, setPhase] = useState<Phase>("invite");
   const [sheet, setSheet] = useState<SheetName>(null);
   const [demo, setDemo] = useState(false);
   const [sampleId, setSampleId] = useState<string | null>(null);
@@ -120,15 +119,14 @@ export function NextApp() {
   }, []);
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setPhase("invite"), reduce ? 200 : 1200);
-    return () => window.clearTimeout(timer);
+    void refreshHistory();
   }, []);
 
   useEffect(() => {
     const onPop = () => {
       depth.current = Math.max(0, depth.current - 1);
       setSheet((current) => {
+        if (current === "place") updateSettings({ ...loadSettings(), placeAsked: true });
         if (current) return null;
         if (noteOpen.current) {
           noteOpen.current = false;
@@ -245,7 +243,7 @@ export function NextApp() {
   const headline = failed ? copy.failed.title : phase === "looking" ? copy.looking : split.headline;
   const body = failed ? (notice ?? "") : phase === "looking" ? "" : split.body;
   const caption = [headline, body].filter(Boolean).join(" ");
-  const liveText = phase === "looking" ? copy.looking : caption;
+  const liveText = phase === "looking" ? copy.looking : phase === "invite" && notice ? notice : caption;
   const seeingText = describeSeeing(sample, instrument);
   const firstInstrument = critique ? instrumentsFor(critique)[0] : null;
   const showHabit = Boolean(
@@ -342,12 +340,8 @@ export function NextApp() {
     setStep(0);
     setBeatId("opening");
     setPhoto(item.image);
-    setCritique(null);
-    setPhase("looking");
-    window.setTimeout(() => {
-      setCritique(item.critique);
-      setPhase("talk");
-    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 1800);
+    setCritique(item.critique);
+    setPhase("talk");
   }
 
   function beginSample(item: SamplePhoto) {
@@ -360,22 +354,23 @@ export function NextApp() {
 
   async function beginFile(file: File) {
     buzz();
-    if (phase === "invite") pushLayer();
-    setDemo(false);
-    setSampleId(null);
     setNotice(null);
     setSaid(null);
     setStep(0);
     setBeatId("opening");
-    setPhoto(URL.createObjectURL(file));
-    setCritique(null);
-    setPhase("looking");
-    const profile = loadProfile();
-    await refreshHistory();
+    let prepared = false;
     try {
       const facts = await readPhotoFacts(file);
       const image = await prepareImage(file);
+      prepared = true;
+      if (phase === "invite") pushLayer();
+      setDemo(false);
+      setSampleId(null);
       setPhoto(image.dataUrl);
+      setCritique(null);
+      setPhase("looking");
+      const profile = loadProfile();
+      await refreshHistory();
       const level: ExperienceLevel = profile.experienceLevel;
       const result = await requestCritique(
         {
@@ -406,12 +401,46 @@ export function NextApp() {
       await refreshHistory();
       setCritique(result);
       setPhase("talk");
-      if (facts.gps && !sharePlace.current) setBeatId("place-ask");
-    } catch {
-      setNotice(copy.failed.title);
-      setPhase("talk");
+      if (facts.gps && !sharePlace.current && !loadSettings().placeAsked) openSheet("place");
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : "";
+      if (!prepared) {
+        setPhoto(null);
+        setCritique(null);
+        setPhase("invite");
+        setNotice(copy.failed.file);
+        return;
+      }
+      const offline = message.includes("reach") || message.includes("connection") || message.includes("network") || message.includes("fetch");
+      setNotice(offline ? copy.failed.network : copy.failed.down);
       setCritique(null);
+      setPhase("talk");
     }
+  }
+
+  function rememberLevel(level: ExperienceLevel) {
+    const next = { ...setExperienceLevel(level), introSeen: true };
+    saveProfile(next);
+    setProfileNotes(next);
+  }
+
+  function skipLevel() {
+    const next = { ...loadProfile(), introSeen: true };
+    saveProfile(next);
+    setProfileNotes(next);
+  }
+
+  function clearNoticed() {
+    const next = { ...loadProfile(), keptChoices: [], lovesNote: "", improveNote: "" };
+    saveProfile(next);
+    setProfileNotes(next);
+    updateSettings({ ...loadSettings(), keepCenterHabit: false });
+    setSavedNote(copy.profile.cleared);
+  }
+
+  function answerPlace(use: boolean) {
+    updateSettings({ ...loadSettings(), sharePlace: use, placeAsked: true });
+    requestBack();
   }
 
   function onDraftSubmit() {
@@ -432,13 +461,13 @@ export function NextApp() {
     buzz();
     if (beat && beat.id !== "opening" && beat.id !== "lead" && beat.suggestions[0]) {
       const next = beat.suggestions[0];
-      if (next.to === "notes") openSheet("notes");
-      else go(next.to);
+      if (next.to === "notes") return;
+      go(next.to);
       return;
     }
     const action = nextAction(critique, instrument);
-    if (action.instrument === "notes") openSheet("notes");
-    else {
+    if (action.instrument === "notes") return;
+    {
       setInstrument(action.instrument);
       setTapNote(null);
       setReveal(2);
@@ -512,9 +541,7 @@ export function NextApp() {
         style={{ paddingTop: "max(0.4rem, env(safe-area-inset-top))" }}
       >
         <a className="sr-only" href="#photo">{copy.skipLink}</a>
-        {phase !== "splash" && (
-          <>
-            {phase === "invite" ? (
+        {phase === "invite" ? (
               <span className="inline-block h-12 w-12" />
             ) : (
               <button
@@ -565,25 +592,31 @@ export function NextApp() {
                 </div>
               )}
             </div>
-          </>
-        )}
       </header>
 
       <main id="photo" tabIndex={-1} className="absolute inset-0 outline-none">
-      <div className="sr-only" aria-live="polite" aria-atomic="true">{phase === "splash" ? copy.splash.status : liveText}</div>
-
-      {phase === "splash" && (
-        <div className="relative z-30">
-          <SplashScreen />
-          <button type="button" className="bn-btn bn-btn-tonal absolute left-4 right-4" style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }} onClick={() => setPhase("invite")}>
-            {copy.splash.skip}
-          </button>
-        </div>
-      )}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{liveText}</div>
 
       {phase === "invite" && (
         <div className="relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+          {!profileNotes.introSeen && (
+            <fieldset className="mb-6 flex flex-col gap-2">
+              <legend className="mb-1 text-base">{copy.landing.levelAsk}</legend>
+              {([
+                ["beginner", copy.settings.simple],
+                ["intermediate", copy.settings.detail],
+                ["advanced", copy.settings.full],
+              ] as const).map(([level, label]) => (
+                <label key={level} className="bn-choice">
+                  <input type="radio" name="home-level" value={level} onChange={() => rememberLevel(level)} />
+                  <span>{label}</span>
+                </label>
+              ))}
+              <button type="button" className="bn-text self-start" onClick={skipLevel}>{copy.landing.skipLevel}</button>
+            </fieldset>
+          )}
           <h1 className="bn-serif max-w-[16rem] text-[2.35rem] leading-[1.15]">{copy.landing.title}</h1>
+          {notice && <p className="mt-4 max-w-[20rem] text-base leading-relaxed">{notice}</p>}
           <div className="mt-8 flex flex-col gap-2">
             <button type="button" className="bn-btn bn-btn-primary" onClick={() => fileRef.current?.click()}>{copy.landing.choose}</button>
             <div className="grid grid-cols-2 gap-2">
@@ -594,7 +627,7 @@ export function NextApp() {
         </div>
       )}
 
-      {photo && phase !== "splash" && phase !== "invite" && (
+      {photo && phase !== "invite" && (
         <SittingView
           photo={photo}
           alt={sample?.alt ?? copy.landing.yourPhoto}
@@ -611,6 +644,7 @@ export function NextApp() {
           pushLayer={pushLayer}
           requestBack={requestBack}
           onRetry={() => openSheet("samples")}
+          onTryAgain={() => fileRef.current?.click()}
         />
       )}
 
@@ -657,7 +691,7 @@ export function NextApp() {
                 {sheet === "history" && copy.history.title}
                 {sheet === "profile" && copy.profile.title}
                 {sheet === "settings" && copy.settings.title}
-                {sheet === "notes" && copy.notes.title}
+                {sheet === "place" && copy.placeAsk.title}
               </h2>
               <button type="button" className="bn-btn bn-btn-tonal" data-close="true" onClick={requestBack}>{copy.close}</button>
             </div>
@@ -679,69 +713,38 @@ export function NextApp() {
             {sheet === "history" && (
               <>
                 {history.length === 0 && <p className="text-base leading-relaxed">{copy.history.empty}</p>}
-                <ul className="flex flex-col gap-2">
+                <ul className="grid grid-cols-2 gap-2">
                   {history.map((item) => (
                     <li key={item.id}>
-                      <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full items-center gap-3 p-2 text-left" onClick={() => openStored(item)}>
-                        {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
-                        <span>
-                          <span className="block text-base">{item.sampleLabel || item.localDate}</span>
-                          {item.sample && <span className="block text-base" style={{ color: palette.accent }}>{copy.sample.badge}</span>}
-                          <span className="block text-base leading-snug">{sampleVoice[item.id.replace(/^sample-/, "")]?.line ?? splitSentence(item.result.topFix).headline}</span>
-                        </span>
+                      <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full flex-col items-stretch gap-2 p-2 text-left" onClick={() => openStored(item)}>
+                        {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="aspect-[3/4] w-full rounded-lg object-cover" />}
+                        <span className="px-1 text-base">{item.sampleLabel || item.localDate}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
-                {history.some((item) => item.sample) && (
-                  <button type="button" className="bn-btn bn-btn-tonal mt-4" onClick={() => void clearSamples()}>{copy.sample.clear}</button>
-                )}
-                {savedNote && <p className="mt-3 text-base">{savedNote}</p>}
               </>
             )}
 
             {sheet === "profile" && (
-              <form
-                className="flex flex-col gap-3"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  saveProfile(profileNotes);
-                  setSavedNote(copy.profile.saved);
-                }}
-              >
-                <p className="text-base leading-relaxed">{copy.profile.strength}</p>
+              <div className="flex flex-col gap-3">
+                {settings.keepCenterHabit && history.length > 0 && <p className="text-base leading-relaxed">{copy.beats.habit}</p>}
                 {profileNotes.keptChoices.length > 0 && (
-                  <p className="text-base leading-relaxed">{profileNotes.keptChoices.join(" ")}</p>
+                  <>
+                    <p className="text-base leading-relaxed">{copy.profile.keptLead}</p>
+                    <ul className="flex flex-col gap-2">
+                      {profileNotes.keptChoices.map((choice) => (
+                        <li key={choice} className="text-base leading-relaxed">{choice}</li>
+                      ))}
+                    </ul>
+                  </>
                 )}
-                {history.some((item) => item.sample && item.id === "sample-01") && settings.keepCenterHabit && (
-                  <p className="text-base leading-relaxed">{copy.beats.habit}</p>
+                {(history.length === 0 || !settings.keepCenterHabit) && profileNotes.keptChoices.length === 0 && (
+                  <p className="text-base leading-relaxed">{copy.profile.none}</p>
                 )}
-                {!history.some((item) => item.sample) && history.filter((item) => !item.sample).length < 3 && (
-                  <p className="text-base leading-relaxed">{copy.profile.empty}</p>
-                )}
-                <label className="flex min-h-12 items-start gap-3 text-base leading-relaxed">
-                  <input
-                    type="checkbox"
-                    className="mt-1 h-6 w-6"
-                    checked={settings.keepCenterHabit}
-                    onChange={(event) => updateSettings({ ...settings, keepCenterHabit: event.target.checked })}
-                  />
-                  <span>
-                    <span className="block">{copy.profile.habitLabel}</span>
-                    <span className="block">{settings.keepCenterHabit ? copy.profile.habitOn : copy.profile.habitOff}</span>
-                  </span>
-                </label>
-                <label className="block text-base">
-                  {copy.profile.loves}
-                  <textarea className="mt-1 min-h-24 w-full rounded-xl bg-white/5 p-3 text-base" style={{ color: palette.ink }} value={profileNotes.lovesNote} onChange={(event) => setProfileNotes({ ...profileNotes, lovesNote: event.target.value })} />
-                </label>
-                <label className="block text-base">
-                  {copy.profile.practice}
-                  <textarea className="mt-1 min-h-24 w-full rounded-xl bg-white/5 p-3 text-base" style={{ color: palette.ink }} value={profileNotes.improveNote} onChange={(event) => setProfileNotes({ ...profileNotes, improveNote: event.target.value })} />
-                </label>
-                <button type="submit" className="bn-btn bn-btn-primary">{copy.profile.save}</button>
+                <button type="button" className="bn-btn bn-btn-tonal" onClick={clearNoticed}>{copy.profile.clear}</button>
                 {savedNote && <p className="text-base">{savedNote}</p>}
-              </form>
+              </div>
             )}
 
             {sheet === "settings" && !confirmDelete && (
@@ -767,7 +770,7 @@ export function NextApp() {
                         name="word-level"
                         value={level}
                         checked={profileNotes.experienceLevel === level}
-                        onChange={() => setProfileNotes(setExperienceLevel(level))}
+                        onChange={() => rememberLevel(level)}
                       />
                       <span>{label}</span>
                     </label>
@@ -797,24 +800,12 @@ export function NextApp() {
               </div>
             )}
 
-            {sheet === "notes" && critique && (
-              <>
-                <p className="mb-4 text-base leading-relaxed">{copy.notes.help}</p>
-                <ol className="flex flex-col gap-4">
-                  {(voice?.steps ?? critique.reshootSteps).map((item, index) => (
-                    <li key={item.title} className="text-base leading-relaxed">
-                      <span className="bn-serif block text-[1.25rem]">{index + 1}. {item.title}</span>
-                      <span className="mt-1 block">{item.detail}</span>
-                    </li>
-                  ))}
-                </ol>
-                {voice?.camera && (
-                  <details className="mt-5">
-                    <summary className="bn-btn bn-btn-tonal cursor-pointer">{copy.camera}</summary>
-                    <p className="mt-3 text-base leading-relaxed">{voice.camera}</p>
-                  </details>
-                )}
-              </>
+            {sheet === "place" && (
+              <div className="flex flex-col gap-3">
+                <p className="text-base leading-relaxed">{copy.placeAsk.body}</p>
+                <button type="button" className="bn-btn bn-btn-primary" onClick={() => answerPlace(true)}>{copy.placeAsk.use}</button>
+                <button type="button" className="bn-btn bn-btn-tonal" onClick={() => answerPlace(false)}>{copy.placeAsk.skip}</button>
+              </div>
             )}
           </div>
         </div>

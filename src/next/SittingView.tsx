@@ -37,6 +37,7 @@ export function SittingView({
   pushLayer,
   requestBack,
   onRetry,
+  onTryAgain,
 }: {
   photo: string;
   alt: string;
@@ -51,6 +52,7 @@ export function SittingView({
   pushLayer: () => void;
   requestBack: () => void;
   onRetry: () => void;
+  onTryAgain: () => void;
 }) {
   const notes = useMemo(() => (critique && !looking ? buildNotes(sampleId) : []), [critique, looking, sampleId]);
   const [panel, setPanel] = useState<Panel>(null);
@@ -214,13 +216,7 @@ export function SittingView({
             style={{ left: fit.left, top: fit.top, width: fit.width, height: fit.height, transform: `translateY(${shift}px)` }}
             onClick={onPhotoClick}
           >
-            <img src={photo} alt={alt} className="h-full w-full object-fill" />
-            {looking && (
-              <>
-                <div className="bn-focus" aria-hidden="true" />
-                <div className="bn-scan" aria-hidden="true" />
-              </>
-            )}
+            <img src={photo} alt={alt} className={looking ? "bn-looking h-full w-full object-fill" : "h-full w-full object-fill"} />
             {critique && active?.instrument && panel?.mode === "note" && (
               <SeeingLayer critique={critique} instrument={active.instrument} crop={crop} comparing={false} reveal={1} />
             )}
@@ -272,12 +268,15 @@ export function SittingView({
       {!panel && (
         <div className="bn-photo-bar">
           <p className="text-base leading-snug">
-            {failed ? copy.failed.title : looking ? copy.looking : seenCount === 0 ? notesPrompt(notes.length) : notesSeen(seenCount, notes.length)}
+            {failed ? (notice || copy.failed.title) : looking ? copy.looking : seenCount === 0 ? notesPrompt(notes.length) : notesSeen(seenCount, notes.length)}
           </p>
-          {failed && notice && <p className="mt-1 text-base">{notice}</p>}
+          {!looking && (
           <div className="mt-2 flex gap-2">
             {failed ? (
-              <button type="button" className="bn-btn bn-btn-primary" onClick={onRetry}>{copy.failed.sample}</button>
+              <>
+                <button type="button" className="bn-btn bn-btn-primary" style={{ flex: 1, width: "auto" }} onClick={onTryAgain}>{copy.failed.retry}</button>
+                <button type="button" className="bn-btn bn-btn-tonal" style={{ flex: 1, width: "auto" }} onClick={onRetry}>{copy.failed.sample}</button>
+              </>
             ) : (
               <>
                 <button type="button" className="bn-btn bn-btn-tonal" aria-pressed={asking} onClick={() => setAsking((value) => !value)}>{copy.guide.ask}</button>
@@ -285,6 +284,7 @@ export function SittingView({
               </>
             )}
           </div>
+          )}
         </div>
       )}
 

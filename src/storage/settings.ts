@@ -4,12 +4,14 @@ export interface AppSettings {
   readAloud: boolean;
   sharePlace: boolean;
   keepCenterHabit: boolean;
+  placeAsked: boolean;
 }
 
 const EMPTY: AppSettings = {
   readAloud: false,
   sharePlace: false,
   keepCenterHabit: true,
+  placeAsked: false,
 };
 
 export function loadSettings(): AppSettings {
@@ -22,6 +24,7 @@ export function loadSettings(): AppSettings {
       readAloud: value.readAloud === true,
       sharePlace: value.sharePlace === true,
       keepCenterHabit: value.keepCenterHabit !== false,
+      placeAsked: value.placeAsked === true,
     };
   } catch {
     return { ...EMPTY };
