@@ -23,6 +23,7 @@ import {
   sampleMemory,
   type Beat,
 } from "./script";
+import { FrameMark } from "./FrameMark";
 import { SittingView } from "./SittingView";
 import { SeeingLayer } from "./SeeingLayer";
 import "./next.css";
@@ -601,7 +602,8 @@ export function NextApp() {
       <div className="sr-only" aria-live="polite" aria-atomic="true">{liveText}</div>
 
       {phase === "invite" && (
-        <div className="relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+        <div className="bn-invite relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+          <FrameMark className="bn-mark bn-mark-home" />
           {!profileNotes.introSeen && (
             <fieldset className="mb-6 flex flex-col gap-2">
               <legend className="mb-1 text-base">{copy.landing.levelAsk}</legend>
@@ -689,6 +691,7 @@ export function NextApp() {
             className="bn-sheet relative z-10 w-full"
           >
             <div className="bn-handle" aria-hidden="true" />
+            <FrameMark className="bn-mark bn-mark-corner" />
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 id="sheet-title" className="bn-serif text-[1.6rem] leading-tight">
                 {sheet === "samples" && copy.sample.pickerTitle}
@@ -716,7 +719,12 @@ export function NextApp() {
 
             {sheet === "history" && (
               <>
-                {history.length === 0 && <p className="text-base leading-relaxed">{copy.history.empty}</p>}
+                {history.length === 0 && (
+                  <div className="bn-empty">
+                    <FrameMark className="bn-mark" />
+                    <p className="text-base leading-relaxed">{copy.history.empty}</p>
+                  </div>
+                )}
                 <ul className="grid grid-cols-2 gap-2">
                   {history.map((item) => (
                     <li key={item.id}>
@@ -744,7 +752,10 @@ export function NextApp() {
                   </>
                 )}
                 {(history.length === 0 || !settings.keepCenterHabit) && profileNotes.keptChoices.length === 0 && (
-                  <p className="text-base leading-relaxed">{copy.profile.none}</p>
+                  <div className="bn-empty">
+                    <FrameMark className="bn-mark" />
+                    <p className="text-base leading-relaxed">{copy.profile.none}</p>
+                  </div>
                 )}
                 <button type="button" className="bn-btn bn-btn-tonal" onClick={clearNoticed}>{copy.profile.clear}</button>
                 {savedNote && <p className="text-base">{savedNote}</p>}

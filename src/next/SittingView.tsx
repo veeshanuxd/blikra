@@ -6,6 +6,7 @@ import { loadSettings } from "../storage/settings";
 import { cameraAriaLabel, cameraCaption, cameraExplain } from "./camera";
 import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
+import { FrameMark } from "./FrameMark";
 import { SeeingLayer } from "./SeeingLayer";
 import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
 
@@ -403,6 +404,7 @@ export function SittingView({
           onPointerUp={onSheetPointerUp}
         >
           <div className="bn-handle" aria-hidden="true" />
+          <FrameMark className="bn-mark bn-mark-corner" />
           {panel.mode === "note" && active && (
             <>
               <p className="bn-kicker">{noteKindLabel(active.kind)} · {panel.index + 1} of {notes.length}</p>

@@ -1,9 +1,68 @@
 .blikra-next {
+  isolation: isolate;
   font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
   color: var(--bn-ink, #fffaf4);
   background:
     radial-gradient(120% 70% at 50% 18%, color-mix(in srgb, var(--bn-accent, #e8c9a4) 32%, transparent), transparent 58%),
     var(--bn-bg, #1a1410);
+}
+
+/* Fine dot grid. Sits behind surfaces, never on the photograph. */
+.blikra-next::before,
+.blikra-next .bn-sheet::before,
+.blikra-next .bn-note-sheet::before,
+.blikra-next .bn-photo-bar::before,
+.blikra-next .bn-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: radial-gradient(circle, var(--bn-accent, #e8c9a4) 0.5px, transparent 0.6px);
+  background-size: 18px 18px;
+  opacity: 0.05;
+}
+
+.blikra-next .bn-mark {
+  display: block;
+  color: var(--bn-accent, #e8c9a4);
+  opacity: 0.05;
+  pointer-events: none;
+}
+
+.blikra-next .bn-invite {
+  isolation: isolate;
+}
+
+.blikra-next .bn-mark-home {
+  position: absolute;
+  top: 84px;
+  left: 24px;
+  width: 112px;
+  height: 112px;
+  z-index: -1;
+}
+
+.blikra-next .bn-mark-corner {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  width: 20px;
+  height: 20px;
+  z-index: 1;
+}
+
+.blikra-next .bn-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.blikra-next .bn-empty .bn-mark {
+  width: 56px;
+  height: 56px;
 }
 
 .blikra-next .bn-serif {
@@ -115,6 +174,7 @@
 }
 
 .blikra-next .bn-menu {
+  isolation: isolate;
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -311,6 +371,7 @@
 }
 
 .blikra-next .bn-sheet {
+  isolation: isolate;
   background: var(--bn-bg, #12100e);
   color: var(--bn-ink, #fffaf4);
   max-height: min(86dvh, 760px);
@@ -425,6 +486,7 @@
 }
 
 .blikra-next .bn-photo-bar {
+  isolation: isolate;
   position: absolute;
   left: 0;
   right: 0;
@@ -435,6 +497,7 @@
 }
 
 .blikra-next .bn-note-sheet {
+  isolation: isolate;
   position: absolute;
   left: 0;
   right: 0;
@@ -657,6 +720,17 @@
 .blikra-next .bn-note-scroll::-webkit-scrollbar {
   width: 0;
   height: 0;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .blikra-next::before,
+  .blikra-next .bn-sheet::before,
+  .blikra-next .bn-note-sheet::before,
+  .blikra-next .bn-photo-bar::before,
+  .blikra-next .bn-menu::before,
+  .blikra-next .bn-mark {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
