@@ -9,7 +9,7 @@ import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
 import { FrameMark } from "./FrameMark";
 import { SeeingLayer } from "./SeeingLayer";
-import { lessonFrom } from "./lesson";
+import { genreLine, lessonFrom, reshootCompare } from "./lesson";
 import { notesShareText, shareCard, shareText } from "./share";
 import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
 
@@ -50,6 +50,8 @@ export function SittingView({
   intentAsk,
   onIntent,
   compareLine,
+  comparedTo,
+  onReshoot,
 }: {
   photo: string;
   alt: string;
@@ -70,6 +72,8 @@ export function SittingView({
   intentAsk?: boolean;
   onIntent?: (intent: string | null) => void;
   compareLine?: string | null;
+  comparedTo?: { overallScore: number; topFix: string } | null;
+  onReshoot?: () => void;
 }) {
   const notes = useMemo(() => (critique && !looking ? buildNotes(sampleId, critique) : []), [critique, looking, sampleId]);
   const [panel, setPanel] = useState<Panel>(null);
@@ -350,6 +354,13 @@ export function SittingView({
             {critique && active?.instrument && panel?.mode === "note" && (
               <SeeingLayer critique={critique} instrument={active.instrument} crop={crop} comparing={false} reveal={1} />
             )}
+            {panel?.mode === "tool" && critique?.seeing?.lines && critique.seeing.lines.length > 0 && (
+              <svg className="bn-leaders" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                {critique.seeing.lines.map((line) => (
+                  <line key={`${line.x1}-${line.y1}-${line.x2}`} x1={line.x1 * 100} y1={line.y1 * 100} x2={line.x2 * 100} y2={line.y2 * 100} stroke="rgba(255,250,244,0.9)" strokeWidth="0.6" />
+                ))}
+              </svg>
+            )}
             {critique && panel?.mode === "tool" && active?.tool && (
               <SeeingLayer critique={critique} instrument={active.tool === "crop" ? "crop" : active.tool} crop={crop} comparing={false} reveal={1} />
             )}
@@ -453,6 +464,7 @@ export function SittingView({
       {!panel && !intentAsk && (
         <div className="bn-photo-bar">
           {aim && <p className="text-base leading-snug">{goingFor(aim)}</p>}
+          {critique?.detectedGenre && <p className="text-base leading-snug">{genreLine(critique.detectedGenre)}</p>}
           <p className="text-base leading-snug">
             {failed ? (notice || copy.failed.title) : looking ? copy.looking : seenCount === 0 ? notesPrompt(notes.length) : notesSeen(seenCount, notes.length)}
           </p>
@@ -612,6 +624,12 @@ export function SittingView({
                     <p className="text-base">{copy.beats.scoreLead}</p>
                   </div>
                 )}
+                {comparedTo && critique && (
+                  <p className="mb-2 text-base leading-relaxed">{reshootCompare(comparedTo.overallScore, critique.overallScore, comparedTo.topFix)}</p>
+                )}
+                {onReshoot && (
+                  <button type="button" className="bn-quiet" onClick={onReshoot}>{copy.score.again}</button>
+                )}
                 {shareNote && <p className="text-base">{shareNote}</p>}
                 <button
                   type="button"
@@ -631,6 +649,7 @@ export function SittingView({
             <>
               <h2 id="note-title" className="sr-only">{copy.guide.listTitle}</h2>
               {aim && <p className="mb-2 text-base leading-snug">{goingFor(aim)}</p>}
+              {critique?.detectedGenre && <p className="mb-2 text-base leading-snug">{genreLine(critique.detectedGenre)}</p>}
               <ul className="bn-note-cards">
                 {notes.map((note, index) => (
                   <li key={note.id}>

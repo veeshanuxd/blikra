@@ -103,6 +103,8 @@ export interface Seeing {
   instruments?: InstrumentId[];
   /** 0 to 1. Where a horizon line sits. Omitted when there is no horizon. */
   horizonY?: number | null;
+  /** Real lines from the engine. Omitted when it did not see any. */
+  lines?: Array<{ x1: number; y1: number; x2: number; y2: number }>;
 }
 
 export interface CategoryScores {

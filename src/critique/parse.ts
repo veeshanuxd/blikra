@@ -97,6 +97,7 @@ export function toCritique(model: ModelCritique, modelName = ""): Critique {
           },
           instruments: model.seeing.instruments,
           horizonY: model.seeing.horizonY ?? null,
+          lines: model.seeing.lines && model.seeing.lines.length > 0 ? model.seeing.lines : undefined,
         }
       : undefined,
   };

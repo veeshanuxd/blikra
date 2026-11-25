@@ -232,6 +232,7 @@ export const copy = {
     lesson: "A short lesson",
     lessonHide: "Hide the lesson",
     drill: "One thing to try",
+    again: "Shoot this again",
     see: "See the score",
     hide: "Hide the score",
     overall: "Overall",

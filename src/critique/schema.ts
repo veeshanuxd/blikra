@@ -118,6 +118,12 @@ export const modelCritiqueSchema = z.object({
       }),
       instruments: z.array(z.enum(["attention", "separation", "eye-line", "gaze", "thirds", "horizon", "light", "crop"])).max(6).optional(),
       horizonY: z.number().min(0).max(1).nullable().optional(),
+      lines: z.array(z.object({
+        x1: z.number(),
+        y1: z.number(),
+        x2: z.number(),
+        y2: z.number(),
+      })).max(8).optional().transform((lines) => lines?.filter((line) => [line.x1, line.y1, line.x2, line.y2].every((value) => value >= 0 && value <= 1)).slice(0, 6)),
     })
     .optional(),
 });

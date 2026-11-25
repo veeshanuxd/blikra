@@ -116,6 +116,7 @@ export function NextApp() {
   const [notice, setNotice] = useState<string | null>(null);
   const [aim, setAim] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [comparedTo, setComparedTo] = useState<{ overallScore: number; topFix: string } | null>(null);
   const [strip, setStrip] = useState<{ url: string; file: File }[] | null>(null);
   const [finder, setFinder] = useState<boolean | null>(null);
   const [picked, setPicked] = useState(0);
@@ -126,6 +127,7 @@ export function NextApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const noteOpen = useRef(false);
   const ready = useRef<ReadyPhoto | null>(null);
+  const reshootFrom = useRef<{ overallScore: number; topFix: string } | null>(null);
   const [noteClose, setNoteClose] = useState(0);
   const sharePlace = useRef(settings.sharePlace);
 
@@ -391,6 +393,7 @@ export function NextApp() {
     setCritique(item.critique);
     setAim(SAMPLE_AIM[item.id] ?? null);
     setOpenId(null);
+    setComparedTo(null);
     setPhase("talk");
   }
 
@@ -488,6 +491,8 @@ export function NextApp() {
         },
         undefined,
       );
+      const prior = reshootFrom.current;
+      reshootFrom.current = null;
       const record: StoredCritique = {
         id: crypto.randomUUID(),
         createdAt: new Date().toISOString(),
@@ -498,7 +503,9 @@ export function NextApp() {
         experienceLevel: level,
         intent,
         result,
+        comparedTo: prior,
       };
+      setComparedTo(prior);
       await saveCritique(record);
       await refreshHistory();
       setCritique(result);
@@ -614,6 +621,7 @@ export function NextApp() {
     setUserExif(item.exif);
     setAim(item.intent);
     setOpenId(item.id);
+    setComparedTo(item.comparedTo ?? null);
     setCritique(item.result);
     setBeatId("opening");
     setStep(0);
@@ -762,6 +770,11 @@ export function NextApp() {
           onTryAgain={() => fileRef.current?.click()}
           aim={aim}
           compareLine={compareWithEarlier(sample?.exif ?? userExif ?? { aperture: null, shutter: null, iso: null, focalLength: null, camera: null, lens: null }, history, openId)}
+          comparedTo={comparedTo}
+          onReshoot={critique ? () => {
+            reshootFrom.current = { overallScore: critique.overallScore, topFix: critique.topFix };
+            fileRef.current?.click();
+          } : undefined}
           intentAsk={phase === "intent"}
           onIntent={(intent) => void lookAtPhoto(intent)}
         />

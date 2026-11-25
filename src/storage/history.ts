@@ -13,6 +13,8 @@ export interface StoredCritique {
   /** True for the built-in sample sittings. Real photos omit this. */
   sample?: boolean;
   sampleLabel?: string;
+  /** The earlier photo this one was shot to answer. Real scores only. */
+  comparedTo?: { overallScore: number; topFix: string } | null;
 }
 
 const DB_NAME = "blikra";
