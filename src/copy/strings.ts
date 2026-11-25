@@ -210,6 +210,9 @@ export const copy = {
     skip: "Skip",
   },
   score: {
+    lesson: "A short lesson",
+    lessonHide: "Hide the lesson",
+    drill: "One thing to try",
     see: "See the score",
     hide: "Hide the score",
     overall: "Overall",

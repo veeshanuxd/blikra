@@ -9,6 +9,7 @@ import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
 import { FrameMark } from "./FrameMark";
 import { SeeingLayer } from "./SeeingLayer";
+import { lessonFrom } from "./lesson";
 import { notesShareText, shareCard, shareText } from "./share";
 import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
 
@@ -79,6 +80,7 @@ export function SittingView({
   const [crop, setCrop] = useState<Region>({ x: 0.08, y: 0.12, width: 0.84, height: 0.76 });
   const [saved, setSaved] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
+  const [lessonOpen, setLessonOpen] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [chips, setChips] = useState<string[]>([]);
   const [intentNote, setIntentNote] = useState("");
@@ -102,6 +104,7 @@ export function SittingView({
     setShift(0);
     setSaved(false);
     setScoreOpen(false);
+    setLessonOpen(false);
     setShareNote(null);
     layer.current = false;
     if (critique?.cropSuggestion) setCrop(critique.cropSuggestion);
@@ -547,6 +550,11 @@ export function SittingView({
               </div>
               <div className="bn-shoot-bar">
                 <div className="flex flex-wrap gap-x-4">
+                  {lessonFrom(critique) && (
+                    <button type="button" className="bn-quiet" onClick={() => setLessonOpen((open) => !open)}>
+                      {lessonOpen ? copy.score.lessonHide : copy.score.lesson}
+                    </button>
+                  )}
                   <button type="button" className="bn-quiet" onClick={() => setScoreOpen((open) => !open)}>
                     {scoreOpen ? copy.score.hide : copy.score.see}
                   </button>
@@ -578,6 +586,12 @@ export function SittingView({
                     {copy.guide.shareCard}
                   </button>
                 </div>
+                {lessonOpen && lessonFrom(critique) && (
+                  <div className="mb-2">
+                    <p className="text-base leading-relaxed">{lessonFrom(critique)?.lesson}</p>
+                    <p className="mt-2 text-base leading-relaxed">{copy.score.drill}: {lessonFrom(critique)?.drill}</p>
+                  </div>
+                )}
                 {scoreOpen && critique && (
                   <div className="bn-score">
                     <p className="text-base">{copy.score.overall} {critique.overallScore}</p>
