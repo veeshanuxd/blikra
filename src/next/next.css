@@ -470,6 +470,43 @@
   border-radius: 20px 20px 0 0;
   background: var(--bn-bg, #1a1410);
   color: var(--bn-ink, #fffaf4);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.blikra-next .bn-note-sheet:focus {
+  outline: none;
+}
+
+.blikra-next .bn-kicker {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.blikra-next .bn-note-title {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.blikra-next .bn-note-body {
+  margin: 8px 0 0;
+}
+
+.blikra-next .bn-quiet {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .blikra-next .bn-scroll-wrap {

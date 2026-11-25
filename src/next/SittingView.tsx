@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Critique, Region } from "../critique/types";
 import { copy, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
 import { loadProfile, saveProfile } from "../storage/profile";
+import { loadSettings } from "../storage/settings";
 import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
 import { SeeingLayer } from "./SeeingLayer";
@@ -61,16 +62,15 @@ export function SittingView({
   const [asking, setAsking] = useState(false);
   const [shift, setShift] = useState(0);
   const [crop, setCrop] = useState<Region>({ x: 0.08, y: 0.12, width: 0.84, height: 0.76 });
-  const [comparing, setComparing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [moreBelow, setMoreBelow] = useState(false);
   const [fit, setFit] = useState({ left: 0, top: 0, width: 0, height: 0 });
   const stageRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const layer = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setPanel(null);
@@ -93,7 +93,7 @@ export function SittingView({
   }, [noteClose]);
 
   useEffect(() => {
-    if (panel) closeRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    if (panel) sheetRef.current?.focus({ preventScroll: true });
   }, [panel]);
 
   useEffect(() => {
@@ -198,7 +198,51 @@ export function SittingView({
     setKept((current) => new Set(current).add(note.id));
   }
 
+  function undoNote(note: PhotoNote) {
+    const profile = loadProfile();
+    saveProfile({ ...profile, keptChoices: profile.keptChoices.filter((item) => item !== note.headline) });
+    setKept((current) => {
+      const next = new Set(current);
+      next.delete(note.id);
+      return next;
+    });
+  }
+
+  function stepNote(direction: 1 | -1) {
+    if (panel?.mode !== "note") return;
+    const next = panel.index + direction;
+    if (next < 0) return;
+    if (next >= notes.length) setPanel({ mode: "shoot" });
+    else openNote(next);
+  }
+
+  function onSheetPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, summary, label")) return;
+    if (panel?.mode === "shoot" && target.closest(".bn-note-scroll")) return;
+    swipe.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onSheetPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (!swipe.current) return;
+    const dx = event.clientX - swipe.current.x;
+    const dy = event.clientY - swipe.current.y;
+    swipe.current = null;
+    if (Math.hypot(dx, dy) < 48) return;
+    if (Math.abs(dy) > Math.abs(dx)) {
+      if (dy > 0) closePanel();
+      return;
+    }
+    if (dx < 0) stepNote(1);
+    else stepNote(-1);
+  }
+
   function onPhotoClick(event: React.MouseEvent<HTMLDivElement>) {
+    if (panel && !asking) {
+      closePanel();
+      return;
+    }
     if (!asking || fit.width === 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
@@ -241,7 +285,7 @@ export function SittingView({
             {critique && active?.instrument && panel?.mode === "note" && (
               <SeeingLayer critique={critique} instrument={active.instrument} crop={crop} comparing={false} reveal={1} />
             )}
-            {critique && panel?.mode === "tool" && active?.tool && !comparing && (
+            {critique && panel?.mode === "tool" && active?.tool && (
               <SeeingLayer critique={critique} instrument={active.tool === "crop" ? "crop" : active.tool} crop={crop} comparing={false} reveal={1} />
             )}
             {fit.width > 0 && (
@@ -310,136 +354,122 @@ export function SittingView({
       )}
 
       {panel && (
-        <div ref={sheetRef} className="bn-note-sheet" role="dialog" aria-modal="true" aria-labelledby="note-title" onKeyDown={(event) => {
-          if (event.key !== "Tab") return;
-          const root = event.currentTarget;
-          const items = [...root.querySelectorAll<HTMLElement>("button, summary, input")].filter((item) => !item.hasAttribute("disabled"));
-          if (items.length === 0) return;
-          const first = items[0];
-          const last = items[items.length - 1];
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-          }
-        }}>
+        <div
+          ref={sheetRef}
+          className="bn-note-sheet"
+          tabIndex={-1}
+          role="dialog"
+          aria-labelledby="note-title"
+          onPointerDown={onSheetPointerDown}
+          onPointerUp={onSheetPointerUp}
+        >
           <div className="bn-handle" aria-hidden="true" />
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 id="note-title" className="text-base">
-              {panel.mode === "list" && copy.guide.listTitle}
-              {panel.mode === "shoot" && copy.guide.nextTime}
-              {panel.mode === "ask" && copy.guide.askTitle}
-              {panel.mode === "tool" && copy.guide.try}
-              {panel.mode === "note" && active && noteKindLabel(active.kind)}
-            </h2>
-            <button ref={closeRef} type="button" className="bn-btn bn-btn-tonal" onClick={closePanel}>{copy.close}</button>
-          </div>
-          <div className="bn-scroll-wrap">
-          <div ref={scrollRef} className="bn-note-scroll">
-            {panel.mode === "list" && (
-              <ul className="flex flex-col gap-2">
-                {notes.map((note, index) => (
-                  <li key={note.id}>
-                    <button type="button" className="bn-btn bn-btn-tonal h-auto w-full py-3 text-left" onClick={() => openNote(index)}>
-                      {index + 1}. {noteKindLabel(note.kind)}. {note.headline}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {panel.mode === "ask" && <p className="text-base leading-relaxed">{panel.text}</p>}
-            {panel.mode === "shoot" && (
-              <>
-                <ol className="flex flex-col gap-3">
-                  {(voice?.steps ?? []).map((item, index) => (
-                    <li key={item.title} className="text-base leading-relaxed">
-                      <span className="block">{index + 1}. {item.title}</span>
-                      <span className="mt-1 block">{item.detail}</span>
-                    </li>
-                  ))}
-                </ol>
-                {voice?.camera && (
-                  <details className="mt-4">
-                    <summary className="bn-btn bn-btn-tonal">{copy.camera}</summary>
-                    <p className="mt-2 text-base leading-relaxed">{voice.camera}</p>
-                  </details>
-                )}
-                {saved && <p className="mt-3 text-base">{copy.guide.saved}</p>}
-              </>
-            )}
-            {panel.mode === "tool" && active && (
-              <div className="flex flex-col items-center gap-3">
-                <p className="self-stretch text-base leading-relaxed">{active.headline}</p>
-                {active.tool === "crop" && (
-                  <>
-                    <button type="button" className={comparing ? "bn-btn bn-btn-primary w-full" : "bn-btn bn-btn-tonal w-full"} aria-pressed={comparing} onClick={() => setComparing((value) => !value)}>
-                      {comparing ? copy.tools.compareOn : copy.tools.compare}
-                    </button>
-                    <CropPad crop={crop} setCrop={setCrop} />
-                    <button type="button" className="bn-text" onClick={() => critique?.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
-                  </>
-                )}
-                {active.tool && active.tool !== "crop" && <p className="self-stretch text-base leading-relaxed">{active.body}</p>}
-              </div>
-            )}
-            {panel.mode === "note" && active && (
-              <>
-                <p className="bn-serif text-[1.45rem] leading-snug">{kept.has(active.id) ? copy.guide.kept : active.headline}</p>
-                {!kept.has(active.id) && <p className="mt-3 text-base leading-relaxed">{active.body}</p>}
-                {active.kind === "improve" && !kept.has(active.id) && (
-                  <div className="mt-4">
-                    <p className="text-base">{copy.guide.want}</p>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <button type="button" className="bn-btn bn-btn-tonal" onClick={() => undefined}>{copy.guide.no}</button>
-                      <button type="button" className="bn-btn bn-btn-tonal" onClick={() => keepNote(active)}>{copy.guide.yes}</button>
-                    </div>
-                  </div>
-                )}
-                {active.pattern && !kept.has(active.id) && (
-                  <p className="bn-callout mt-3 text-base leading-relaxed"><span className="block">{copy.guide.pattern}</span>{copy.beats.habit}</p>
-                )}
-                {active.tool && !kept.has(active.id) && (
-                  <button type="button" className="bn-btn bn-btn-primary mt-4 w-full" onClick={() => setPanel({ mode: "tool", index: panel.index })}>{copy.guide.try}</button>
-                )}
-              </>
-            )}
-          </div>
-          {panel.mode === "shoot" && moreBelow && <div className="bn-scroll-fade" aria-hidden="true" />}
-          </div>
-          {panel.mode === "note" && (
-            <div className="mt-2 flex gap-2">
-              <button type="button" className="bn-btn bn-btn-tonal" disabled={panel.index === 0} aria-disabled={panel.index === 0} onClick={() => openNote(panel.index - 1)}>{copy.guide.previous}</button>
+          {panel.mode === "note" && active && (
+            <>
+              <p className="bn-kicker">{noteKindLabel(active.kind)} · {panel.index + 1} of {notes.length}</p>
+              <h2 id="note-title" className="bn-serif bn-note-title">{active.headline}</h2>
+              <p className="bn-note-body text-base leading-relaxed">{active.body}</p>
+              {active.kind === "improve" && (
+                <div className="mt-1 flex flex-col items-start">
+                  {active.tool && (
+                    <button type="button" className="bn-quiet" onClick={() => setPanel({ mode: "tool", index: panel.index })}>{copy.guide.showMe}</button>
+                  )}
+                  {kept.has(active.id) ? (
+                    <button type="button" className="bn-quiet" onClick={() => undoNote(active)}>{copy.guide.marked} · {copy.guide.undo}</button>
+                  ) : (
+                    <button type="button" className="bn-quiet" onClick={() => keepNote(active)}>{copy.guide.onPurpose}</button>
+                  )}
+                </div>
+              )}
               <button
                 type="button"
-                className="bn-btn bn-btn-primary"
-                style={{ flex: 1, width: "auto" }}
+                className="bn-btn bn-btn-primary mt-auto"
                 onClick={() => (panel.index === notes.length - 1 ? setPanel({ mode: "shoot" }) : openNote(panel.index + 1))}
               >
                 {panel.index === notes.length - 1 ? copy.guide.nextTime : copy.guide.nextNote}
               </button>
-            </div>
+            </>
           )}
-          {panel.mode === "tool" && (
-            <button type="button" className="bn-btn bn-btn-primary mt-2 w-full" onClick={() => setPanel({ mode: "note", index: panel.index })}>{copy.guide.done}</button>
+          {panel.mode === "tool" && active && (
+            <>
+              <p className="bn-kicker">{copy.guide.showMe} · {panel.index + 1} of {notes.length}</p>
+              <h2 id="note-title" className="bn-serif bn-note-title">{active.headline}</h2>
+              <div className="mt-2 flex flex-col items-center gap-2">
+                {active.tool === "crop" && (
+                  <>
+                    <CropPad crop={crop} setCrop={setCrop} />
+                    <button type="button" className="bn-quiet" onClick={() => critique?.cropSuggestion && setCrop(critique.cropSuggestion)}>{copy.tools.reset}</button>
+                  </>
+                )}
+                {active.tool && active.tool !== "crop" && <p className="self-stretch text-base leading-relaxed">{active.body}</p>}
+              </div>
+              <button type="button" className="bn-btn bn-btn-primary mt-auto" onClick={() => setPanel({ mode: "note", index: panel.index })}>{copy.guide.done}</button>
+            </>
           )}
           {panel.mode === "shoot" && (
-            <div className="bn-shoot-bar mt-2 flex gap-2">
-              <button type="button" className="bn-btn bn-btn-tonal" onClick={() => setPanel({ mode: "note", index: Math.max(0, notes.length - 1) })}>{copy.guide.previous}</button>
-              <button
-                type="button"
-                className="bn-btn bn-btn-primary"
-                style={{ flex: 1, width: "auto" }}
-                onClick={() => {
-                  const lines = (voice?.steps ?? []).map((item, index) => `${index + 1}. ${item.title}. ${item.detail}`);
-                  localStorage.setItem("blikra.saved_notes", JSON.stringify({ at: new Date().toISOString(), lines }));
-                  setSaved(true);
-                }}
-              >
-                {copy.guide.save}
-              </button>
-            </div>
+            <>
+              <h2 id="note-title" className="bn-serif bn-note-title">{copy.guide.nextTime}</h2>
+              <div className="bn-scroll-wrap">
+                <div ref={scrollRef} className="bn-note-scroll">
+                  {notes.some((note) => note.pattern) && loadSettings().keepCenterHabit && (
+                    <p className="mb-3 text-base leading-relaxed">{copy.beats.habit}</p>
+                  )}
+                  <ol className="flex flex-col gap-3">
+                    {(voice?.steps ?? []).map((item, index) => (
+                      <li key={item.title} className="text-base leading-relaxed">
+                        <span className="block">{index + 1}. {item.title}</span>
+                        <span className="mt-1 block">{item.detail}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  {voice?.camera && (
+                    <details className="mt-4">
+                      <summary className="bn-quiet">{copy.camera}</summary>
+                      <p className="mt-2 text-base leading-relaxed">{voice.camera}</p>
+                    </details>
+                  )}
+                  {saved && <p className="mt-3 text-base">{copy.guide.saved}</p>}
+                </div>
+                {moreBelow && <div className="bn-scroll-fade" aria-hidden="true" />}
+              </div>
+              <div className="bn-shoot-bar">
+                <button
+                  type="button"
+                  className="bn-btn bn-btn-primary"
+                  onClick={() => {
+                    const lines = (voice?.steps ?? []).map((item, index) => `${index + 1}. ${item.title}. ${item.detail}`);
+                    localStorage.setItem("blikra.saved_notes", JSON.stringify({ at: new Date().toISOString(), lines }));
+                    setSaved(true);
+                  }}
+                >
+                  {copy.guide.save}
+                </button>
+              </div>
+            </>
+          )}
+          {panel.mode === "list" && (
+            <>
+              <h2 id="note-title" className="bn-serif bn-note-title">{copy.guide.listTitle}</h2>
+              <div className="bn-scroll-wrap">
+                <div className="bn-note-scroll">
+                  <ul className="flex flex-col gap-2">
+                    {notes.map((note, index) => (
+                      <li key={note.id}>
+                        <button type="button" className="bn-quiet w-full text-left" onClick={() => openNote(index)}>
+                          {index + 1}. {note.headline}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          )}
+          {panel.mode === "ask" && (
+            <>
+              <h2 id="note-title" className="bn-serif bn-note-title">{copy.guide.askTitle}</h2>
+              <p className="mt-2 text-base leading-relaxed">{panel.text}</p>
+            </>
           )}
         </div>
       )}
