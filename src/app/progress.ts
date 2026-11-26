@@ -134,7 +134,7 @@ function noticeLines(items: StoredCritique[], source: "yours" | "examples"): str
 
 /** Sentences from your photos, and from the examples, kept apart. No streaks. */
 export function whatINotice(history: StoredCritique[]): NoticeBlock[] {
-  const own = history.filter((item) => !item.sample);
+  const own = history.filter((item) => !item.sample && !item.preview);
   const examples = history.filter((item) => item.sample);
   const blocks: NoticeBlock[] = [];
   if (own.length) blocks.push({ source: "yours", lines: noticeLines(own, "yours") });

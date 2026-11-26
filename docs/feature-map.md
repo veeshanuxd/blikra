@@ -1,11 +1,14 @@
 # What Blikra kept from PhotoSensei
 
-Each feature uses data already on this phone or already in the critique. Nothing here is a sample number dressed up as yours.
+The app reads through `src/data/source.ts`. `DATA_MODE` in `src/data/mode.ts` is `"mock"` until a critique key is set. Change that one word to `"live"`. `?preview=1` forces demo data. `?live=1` forces the service. The menu switch "Demo data" does the same for this visit.
+
+In demo mode a new photo gets preview notes made on this phone from the picture, and the screen says so. Those notes are kept out of "What I notice". The eight examples stay in their own group.
 
 ## Kept
 
 | Feature | Where it lives | What it uses |
 | --- | --- | --- |
+| Demo data | The whole app, until `DATA_MODE` is `"live"` | A new photo gets preview notes from the picture. The eight examples stay in Past photos. A new photo's preview is labeled and left out of What I notice |
 | Shot intent | After you choose or take a photo, before the notes | The chips and words you type, sent as `intent` |
 | Larger text, higher contrast, reduce motion | Privacy | Your choice, or the system setting until you choose |
 | Share notes or a card | Next time | The notes on this photo, and the photo itself for the card |

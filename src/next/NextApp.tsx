@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Critique, ExifFacts, ExperienceLevel, GpsFacts, InstrumentId, Region } from "../critique/types";
 import { EMPTY_PROFILE } from "../critique/types";
-import { requestCritique } from "../app/api";
 import { prepareImage } from "../app/prepare-image";
 import { readPhotoFacts } from "../app/read-exif";
 import { useSpeechInput } from "../app/speech";
@@ -10,6 +9,9 @@ import { clearHistory, deleteCritiques, loadHistory, saveCritique, type StoredCr
 import { loadProfile, saveProfile, setExperienceLevel } from "../storage/profile";
 import { loadSettings, resolvedA11y, saveSettings, type AppSettings } from "../storage/settings";
 import { localDateString } from "../storage/streak";
+import { previewCritique } from "../data/preview";
+import { sourceFor } from "../data/source";
+import { readSessionMode, resolveDataMode, writeSessionMode, type DataMode } from "../data/mode";
 import { whatINotice } from "../app/progress";
 import { compareWithEarlier } from "./camera";
 import { paletteFromImage, type Palette } from "./palette";
@@ -115,6 +117,11 @@ export function NextApp() {
   const [disagreed, setDisagreed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [aim, setAim] = useState<string | null>(null);
+  const [dataMode, setDataMode] = useState<DataMode>(() => resolveDataMode(
+    typeof window === "undefined" ? "" : window.location.search,
+    readSessionMode(),
+  ));
+  const [forceEmpty, setForceEmpty] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [comparedTo, setComparedTo] = useState<{ overallScore: number; topFix: string } | null>(null);
   const [strip, setStrip] = useState<{ url: string; file: File }[] | null>(null);
@@ -149,6 +156,10 @@ export function NextApp() {
   useEffect(() => {
     void seedSamples();
   }, []);
+
+  useEffect(() => {
+    void refreshHistory();
+  }, [dataMode]);
 
   useEffect(() => {
     const contrast = window.matchMedia("(prefers-contrast: more)");
@@ -341,7 +352,7 @@ export function NextApp() {
 
   async function refreshHistory() {
     try {
-      setHistory(await loadHistory());
+      setHistory(await sourceFor(dataMode).loadHistory());
     } catch {
       setHistory([]);
     }
@@ -475,23 +486,33 @@ export function NextApp() {
     setSaid(intent);
     setPhase("looking");
     const profile = loadProfile();
+    const request = {
+      imageBase64: preparedPhoto.base64,
+      mimeType: preparedPhoto.mimeType,
+      experienceLevel: profile.experienceLevel,
+      genreHint: null,
+      exif: preparedPhoto.exif,
+      gps: sharePlace.current ? preparedPhoto.gps : null,
+      capturedAt: preparedPhoto.capturedAt,
+      intent,
+      profile: { ...EMPTY_PROFILE, ...profile, experienceLevel: profile.experienceLevel },
+      imageDataUrl: preparedPhoto.dataUrl,
+    };
     try {
       await refreshHistory();
       const level: ExperienceLevel = profile.experienceLevel;
-      const result = await requestCritique(
-        {
-          imageBase64: preparedPhoto.base64,
-          mimeType: preparedPhoto.mimeType,
-          experienceLevel: level,
-          genreHint: null,
-          exif: preparedPhoto.exif,
-          gps: sharePlace.current ? preparedPhoto.gps : null,
-          capturedAt: preparedPhoto.capturedAt,
-          intent,
-          profile: { ...EMPTY_PROFILE, ...profile, experienceLevel: level },
-        },
-        undefined,
-      );
+      const source = sourceFor(dataMode);
+      let result;
+      let usedPreview = source.mode === "mock";
+      try {
+        result = await source.critiquePhoto(request);
+      } catch {
+        result = await sourceFor("mock").critiquePhoto(request);
+        usedPreview = true;
+      }
+      if (usedPreview || result.preview) setNotice(copy.demo.line);
+      else setNotice(null);
+      result = { ...result, preview: usedPreview || result.preview === true };
       const prior = reshootFrom.current;
       reshootFrom.current = null;
       const record: StoredCritique = {
@@ -505,6 +526,7 @@ export function NextApp() {
         intent,
         result,
         comparedTo: prior,
+        preview: result.preview === true,
       };
       setComparedTo(prior);
       await saveCritique(record);
@@ -512,13 +534,39 @@ export function NextApp() {
       setCritique(result);
       setPhase("talk");
       if (preparedPhoto.gps && !sharePlace.current && !loadSettings().placeAsked) openSheet("place");
-    } catch (error) {
-      const message = error instanceof Error ? error.message.toLowerCase() : "";
-      const offline = message.includes("reach") || message.includes("connection") || message.includes("network") || message.includes("fetch");
-      setNotice(offline ? copy.failed.network : copy.failed.down);
-      setCritique(null);
+    } catch {
+      setNotice(copy.demo.line);
+      setCritique(previewCritique(
+        { mean: 0.4, contrast: 0.12, bright: { x: 0.66, y: 0.34 }, dark: { x: 0.2, y: 0.55 }, empty: { x: 0.5, y: 0.82 }, tilt: null, horizonY: null },
+        preparedPhoto.exif,
+        intent,
+      ));
       setPhase("talk");
     }
+  }
+
+  function showLookingState() {
+    const item = SAMPLES[0];
+    setSampleId(null);
+    setDemo(false);
+    setCritique(null);
+    setPhoto(item.image);
+    setUserExif(item.exif);
+    setNotice(null);
+    setPhase("looking");
+    if (phase === "invite") pushLayer();
+  }
+
+  function showErrorState() {
+    const item = SAMPLES[0];
+    setSampleId(null);
+    setDemo(false);
+    setCritique(null);
+    setPhoto(item.image);
+    setUserExif(item.exif);
+    setNotice(copy.failed.down);
+    setPhase("talk");
+    if (phase === "invite") pushLayer();
   }
 
   function rememberLevel(level: ExperienceLevel) {
@@ -621,6 +669,7 @@ export function NextApp() {
     setPhoto(item.imageDataUrl);
     setUserExif(item.exif);
     setAim(item.intent);
+    setNotice(item.preview || item.result.preview ? copy.demo.line : null);
     setOpenId(item.id);
     setComparedTo(item.comparedTo ?? null);
     setCritique(item.result);
@@ -643,6 +692,7 @@ export function NextApp() {
       style={{ color: palette.ink, ["--bn-ink" as string]: palette.ink, ["--bn-bg" as string]: palette.bg, ["--bn-accent" as string]: palette.accent }}
       ref={frameRef}
     >
+      {dataMode === "mock" && <p className="bn-demo">{copy.demo.tag}</p>}
       <header
         className="absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-3"
         style={{ paddingTop: "max(0.4rem, env(safe-area-inset-top))" }}
@@ -693,7 +743,20 @@ export function NextApp() {
               </button>
               {menuOpen && (
                 <div className="bn-menu" role="menu" aria-label={copy.more.label}>
-                  <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("history"); }}>{copy.landing.photos}</button>
+                  <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setForceEmpty(false); setMenuOpen(false); openSheet("history"); }}>{copy.landing.photos}</button>
+                  <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" aria-pressed={dataMode === "mock"} onClick={() => {
+                    const next = dataMode === "mock" ? "live" : "mock";
+                    writeSessionMode(next);
+                    setDataMode(next);
+                    setMenuOpen(false);
+                  }}>{copy.demo.switch}</button>
+                  {dataMode === "mock" && (
+                    <>
+                      <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setForceEmpty(true); setMenuOpen(false); openSheet("history"); }}>{copy.demo.empty}</button>
+                      <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); showLookingState(); }}>{copy.demo.looking}</button>
+                      <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); showErrorState(); }}>{copy.demo.error}</button>
+                    </>
+                  )}
                   <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("profile"); }}>{copy.profile.open}</button>
                   <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); openSheet("settings"); }}>{copy.landing.settings}</button>
                 </div>
@@ -888,7 +951,14 @@ export function NextApp() {
               </>
             )}
 
-            {sheet === "history" && (
+            {sheet === "history" && forceEmpty && (
+              <div className="bn-empty">
+                <FrameMark className="bn-mark" />
+                <p className="text-base leading-relaxed">{copy.history.empty}</p>
+              </div>
+            )}
+
+            {sheet === "history" && !forceEmpty && (
               <>
                 {whatINotice(history).map((block) => (
                   <div key={block.source} className="mb-4 flex flex-col gap-2">
@@ -905,11 +975,27 @@ export function NextApp() {
                     <p className="text-base leading-relaxed">{copy.history.empty}</p>
                   </div>
                 )}
-                {history.some((item) => !item.sample) && (
+                {history.some((item) => item.preview) && (
+                  <>
+                    <p className="mb-2 text-base">{copy.demo.preview}</p>
+                    <ul className="mb-4 grid grid-cols-2 gap-2">
+                      {history.filter((item) => item.preview).map((item) => (
+                        <li key={item.id}>
+                          <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full flex-col items-stretch gap-2 p-2 text-left" onClick={() => openStored(item)}>
+                            {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="aspect-[3/4] w-full rounded-lg object-cover" />}
+                            <span className="px-1 text-base">{item.localDate}</span>
+                            <span className="px-1 text-sm">{copy.demo.preview}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {history.some((item) => !item.sample && !item.preview) && (
                   <>
                     <p className="mb-2 text-base">{copy.history.yours}</p>
                     <ul className="mb-4 grid grid-cols-2 gap-2">
-                      {history.filter((item) => !item.sample).map((item) => (
+                      {history.filter((item) => !item.sample && !item.preview).map((item) => (
                         <li key={item.id}>
                           <button type="button" className="bn-btn bn-btn-tonal flex h-auto w-full flex-col items-stretch gap-2 p-2 text-left" onClick={() => openStored(item)}>
                             {item.imageDataUrl && <img src={item.imageDataUrl} alt="" className="aspect-[3/4] w-full rounded-lg object-cover" />}

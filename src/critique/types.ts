@@ -150,6 +150,8 @@ export interface Critique {
   glossary: GlossaryEntry[];
   /** Optional visual reasoning. Older critiques omit it. */
   seeing?: Seeing;
+  /** True when the notes were made on this phone, not by the critique service. */
+  preview?: boolean;
 }
 
 export function emptyExif(): ExifFacts {

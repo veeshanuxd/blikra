@@ -19,6 +19,15 @@ function photo(id: string, scores: Critique["scores"], sample = false): StoredCr
   };
 }
 
+test("preview notes are not treated as your photos", () => {
+  const blocks = whatINotice([photo("9", { framing: 10, composition: 10, lighting: 10, exposure: 10 }, false)]);
+  const preview = photo("8", { framing: 90, composition: 90, lighting: 90, exposure: 90 }, false);
+  preview.preview = true;
+  const onlyPreview = whatINotice([preview]);
+  assert.equal(onlyPreview.length, 0);
+  assert.equal(blocks[0].source, "yours");
+});
+
 test("examples are a separate block, not counted as your photos", () => {
   const blocks = whatINotice([photo("1", { framing: 40, composition: 50, lighting: 60, exposure: 70 }, true)]);
   assert.equal(blocks.length, 1);

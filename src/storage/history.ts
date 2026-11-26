@@ -15,6 +15,8 @@ export interface StoredCritique {
   sampleLabel?: string;
   /** The earlier photo this one was shot to answer. Real scores only. */
   comparedTo?: { overallScore: number; topFix: string } | null;
+  /** Notes made on this phone so the flow can be tried. Not a real critique. */
+  preview?: boolean;
 }
 
 const DB_NAME = "blikra";

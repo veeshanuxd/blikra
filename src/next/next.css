@@ -371,6 +371,23 @@
   background: rgba(255, 250, 244, 0.85);
 }
 
+.blikra-next .bn-demo {
+  position: absolute;
+  top: max(0.55rem, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 32;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bn-ink, #fffaf4) 35%, transparent);
+  background: color-mix(in srgb, var(--bn-bg, #1a1410) 82%, transparent);
+  color: var(--bn-ink, #fffaf4);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
 .blikra-next .bn-field {
   width: 100%;
   min-height: 48px;

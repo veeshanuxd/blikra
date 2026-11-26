@@ -189,7 +189,7 @@ export function SittingView({
           }));
           return;
         }
-        if (!reserve || !cover) {
+        if (!cover) {
           setShift(0);
           return;
         }
@@ -219,6 +219,8 @@ export function SittingView({
     const observed = sheetRef.current;
     const observer = new ResizeObserver(place);
     if (observed) observer.observe(observed);
+    const bar = stageRef.current?.parentElement?.querySelector(".bn-photo-bar");
+    if (bar) observer.observe(bar);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", place);
@@ -463,6 +465,8 @@ export function SittingView({
 
       {!panel && !intentAsk && (
         <div className="bn-photo-bar">
+          {critique?.preview && <p className="text-base leading-snug">{copy.demo.preview}</p>}
+          {critique?.preview && <p className="text-base leading-snug">{copy.demo.line}</p>}
           {sampleId && <p className="text-base leading-snug">{copy.sample.note}</p>}
           {aim && <p className="text-base leading-snug">{goingFor(aim)}</p>}
           {critique?.detectedGenre && <p className="text-base leading-snug">{genreLine(critique.detectedGenre)}</p>}
@@ -499,6 +503,7 @@ export function SittingView({
         >
           <div className="bn-handle" aria-hidden="true" />
           <FrameMark className="bn-mark bn-mark-corner" />
+          {critique?.preview && <p className="bn-kicker">{copy.demo.preview}</p>}
           {panel.mode === "note" && active && (
             <>
               <p className="bn-kicker">{noteKindLabel(active.kind)} · {panel.index + 1} of {notes.length}</p>
@@ -550,7 +555,7 @@ export function SittingView({
                     <p className="mb-3 text-base leading-relaxed">{copy.beats.habit}</p>
                   )}
                   <ol className="flex flex-col gap-3">
-                    {(voice?.steps ?? []).map((item, index) => (
+                    {(voice?.steps?.length ? voice.steps : critique?.reshootSteps ?? []).map((item, index) => (
                       <li key={item.title} className="text-base leading-relaxed">
                         <span className="block">{index + 1}. {item.title}</span>
                         <span className="mt-1 block">{item.detail}</span>
@@ -575,7 +580,7 @@ export function SittingView({
                     type="button"
                     className="bn-quiet"
                     onClick={() => {
-                      const text = notesShareText(aim ?? null, notes, voice?.steps ?? []);
+                      const text = notesShareText(aim ?? null, notes, voice?.steps?.length ? voice.steps : critique?.reshootSteps ?? []);
                       void shareText(text).then((result) => {
                         if (result === "cancel") return;
                         setShareNote(result === "shared" ? copy.guide.shared : copy.guide.savedFile);
@@ -623,6 +628,7 @@ export function SittingView({
                       </div>
                     ))}
                     <p className="text-base">{copy.beats.scoreLead}</p>
+                    {critique.preview && <p className="text-base">{copy.demo.score}</p>}
                   </div>
                 )}
                 {comparedTo && critique && (
@@ -636,7 +642,8 @@ export function SittingView({
                   type="button"
                   className="bn-btn bn-btn-primary"
                   onClick={() => {
-                    const lines = (voice?.steps ?? []).map((item, index) => `${index + 1}. ${item.title}. ${item.detail}`);
+                    const nextSteps = voice?.steps?.length ? voice.steps : critique?.reshootSteps ?? [];
+                    const lines = nextSteps.map((item, index) => `${index + 1}. ${item.title}. ${item.detail}`);
                     localStorage.setItem("blikra.saved_notes", JSON.stringify({ at: new Date().toISOString(), lines }));
                     setSaved(true);
                   }}

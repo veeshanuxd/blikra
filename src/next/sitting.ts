@@ -106,14 +106,15 @@ function notesFromCritique(critique: Critique): Omit<PhotoNote, "id">[] {
     const body = index === 0 && critique.intentReflection
       ? `${point.why} ${critique.intentReflection}`
       : point.why;
+    const tool = index === 0 && critique.cropSuggestion ? "crop" : index === 1 && critique.horizonTiltDeg != null ? "horizon" : index === 1 ? "light" : "thirds";
     notes.push({
       kind: "improve",
       x: spot.x,
       y: spot.y,
       headline: sentence(point.observation),
       body,
-      instrument: null,
-      tool: null,
+      instrument: tool === "crop" ? null : tool,
+      tool,
       pattern: false,
     });
   });

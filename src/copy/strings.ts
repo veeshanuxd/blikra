@@ -208,6 +208,16 @@ export const copy = {
     newPhoto: "Go back",
   },
   camera: "Camera settings",
+  demo: {
+    tag: "Demo data",
+    preview: "Preview notes",
+    line: "The real critique is not switched on yet. Here are preview notes so you can try the flow.",
+    score: "This score is a preview, not a real critique.",
+    switch: "Demo data",
+    empty: "Show empty history",
+    looking: "Show looking",
+    error: "Show the error",
+  },
   finder: {
     take: "Take the photo",
     none: "This device has no camera I can open. Take photo still uses the system camera.",
