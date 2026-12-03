@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Critique, ExifFacts, Region } from "../critique/types";
 import { composeIntent } from "../app/api";
-import { copy, goingFor, notesPrompt, notesSeen, type SampleVoice } from "../copy/strings";
+import { copy, goingFor, notesSeen, photoSummary, type SampleVoice } from "../copy/strings";
 import { loadProfile, saveProfile } from "../storage/profile";
 import { loadSettings } from "../storage/settings";
 import { cameraAriaLabel, cameraCaption, cameraExplain } from "./camera";
@@ -9,7 +9,7 @@ import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
 import { FrameMark } from "./FrameMark";
 import { SeeingLayer } from "./SeeingLayer";
-import { genreLine, lessonFrom, reshootCompare } from "./lesson";
+import { lessonFrom, reshootCompare } from "./lesson";
 import { notesShareText, shareCard, shareText } from "./share";
 import { buildNotes, noteKindLabel, type PhotoNote } from "./sitting";
 
@@ -85,6 +85,7 @@ export function SittingView({
   const [saved, setSaved] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [chips, setChips] = useState<string[]>([]);
   const [intentNote, setIntentNote] = useState("");
@@ -109,6 +110,7 @@ export function SittingView({
     setSaved(false);
     setScoreOpen(false);
     setLessonOpen(false);
+    setShareOpen(false);
     setShareNote(null);
     layer.current = false;
     if (critique?.cropSuggestion) setCrop(critique.cropSuggestion);
@@ -134,6 +136,14 @@ export function SittingView({
     setIntentNote("");
     sheetRef.current?.focus({ preventScroll: true });
   }, [intentAsk]);
+
+  useEffect(() => {
+    if (panel?.mode !== "shoot") return;
+    const nextSteps = voice?.steps?.length ? voice.steps : critique?.reshootSteps ?? [];
+    const lines = nextSteps.map((item, index) => `${index + 1}. ${item.title}. ${item.detail}`);
+    localStorage.setItem("blikra.saved_notes", JSON.stringify({ at: new Date().toISOString(), lines }));
+    setSaved(true);
+  }, [panel?.mode, critique, voice]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -193,8 +203,14 @@ export function SittingView({
           setShift(0);
           return;
         }
-        const need = fit.top + fit.height + reserve;
-        setShift(need > coverTop - 8 ? coverTop - 8 - need : 0);
+        setShift(photoShift({
+          photoTop: fit.top,
+          photoHeight: fit.height,
+          bandTop: 72,
+          bandBottom: coverTop - Math.max(8, reserve),
+          anchorY: null,
+          align: "top",
+        }));
         return;
       }
       const anchor =
@@ -465,27 +481,29 @@ export function SittingView({
 
       {!panel && !intentAsk && (
         <div className="bn-photo-bar">
-          {critique?.preview && <p className="text-base leading-snug">{copy.demo.preview}</p>}
-          {critique?.preview && <p className="text-base leading-snug">{copy.demo.line}</p>}
-          {sampleId && <p className="text-base leading-snug">{copy.sample.note}</p>}
-          {aim && <p className="text-base leading-snug">{goingFor(aim)}</p>}
-          {critique?.detectedGenre && <p className="text-base leading-snug">{genreLine(critique.detectedGenre)}</p>}
           <p className="text-base leading-snug">
-            {failed ? (notice || copy.failed.title) : looking ? copy.looking : seenCount === 0 ? notesPrompt(notes.length) : notesSeen(seenCount, notes.length)}
+            {failed
+              ? (notice || copy.failed.title)
+              : looking
+                ? copy.looking
+                : seenCount === 0
+                  ? photoSummary({ sample: Boolean(sampleId), preview: Boolean(critique?.preview), genre: critique?.detectedGenre, count: notes.length })
+                  : notesSeen(seenCount, notes.length)}
           </p>
+          {!sampleId && aim ? <p className="text-base leading-snug">{goingFor(aim)}</p> : null}
           {!looking && (
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-col gap-2">
             {failed ? (
               <>
-                <button type="button" className="bn-btn bn-btn-primary" style={{ flex: 1, width: "auto" }} onClick={onTryAgain}>{copy.failed.retry}</button>
-                <button type="button" className="bn-btn bn-btn-tonal" style={{ flex: 1, width: "auto" }} onClick={onRetry}>{copy.failed.sample}</button>
+                <button type="button" className="bn-btn bn-btn-primary" onClick={onTryAgain}>{copy.failed.retry}</button>
+                <button type="button" className="bn-btn bn-btn-tonal" onClick={onRetry}>{copy.failed.sample}</button>
               </>
-            ) : (
+            ) : notes.length > 0 ? (
               <>
-                <button type="button" className="bn-btn bn-btn-tonal" aria-pressed={asking} onClick={() => setAsking((value) => !value)}>{copy.guide.ask}</button>
                 <button type="button" className="bn-btn bn-btn-tonal" onClick={() => { openLayer(); setPanel({ mode: "list" }); }}>{copy.guide.list}</button>
+                <button type="button" className="bn-btn bn-btn-primary" onClick={() => openNote(0)}>{copy.guide.startWith}</button>
               </>
-            )}
+            ) : null}
           </div>
           )}
         </div>
@@ -494,7 +512,7 @@ export function SittingView({
       {panel && (
         <div
           ref={bindSheet}
-          className={`bn-note-sheet${panel.mode === "list" ? " is-list" : ""}`}
+          className={`bn-note-sheet${panel.mode === "list" ? " is-list" : ""}${panel.mode === "shoot" ? " is-shoot" : ""}`}
           tabIndex={-1}
           role="dialog"
           aria-labelledby="note-title"
@@ -548,9 +566,46 @@ export function SittingView({
           )}
           {panel.mode === "shoot" && (
             <>
-              <h2 id="note-title" className="bn-serif bn-note-title">{copy.guide.nextTime}</h2>
+              <h2 id="note-title" className="bn-serif bn-note-title">{copy.guide.nextFrame}</h2>
+              <div className="bn-seg" role="group" aria-label={copy.guide.nextFrame}>
+                {lessonFrom(critique) && (
+                  <button type="button" aria-pressed={lessonOpen} onClick={() => setLessonOpen((open) => !open)}>
+                    {lessonOpen ? copy.score.lessonHide : copy.score.lesson}
+                  </button>
+                )}
+                <button type="button" aria-pressed={scoreOpen} onClick={() => setScoreOpen((open) => !open)}>
+                  {scoreOpen ? copy.score.hide : copy.score.see}
+                </button>
+              </div>
               <div className="bn-scroll-wrap">
                 <div ref={scrollRef} className="bn-note-scroll">
+                  {lessonOpen && lessonFrom(critique) && (
+                    <div className="mb-3">
+                      <p className="text-base leading-relaxed">{lessonFrom(critique)?.lesson}</p>
+                      <p className="mt-2 text-base leading-relaxed">{copy.score.drill}: {lessonFrom(critique)?.drill}</p>
+                    </div>
+                  )}
+                  {scoreOpen && critique && (
+                    <div className="bn-score">
+                      <p className="text-base">{copy.score.overall} {critique.overallScore}</p>
+                      {([
+                        [copy.score.framing, critique.scores.framing],
+                        [copy.score.composition, critique.scores.composition],
+                        [copy.score.light, critique.scores.lighting],
+                        [copy.score.exposure, critique.scores.exposure],
+                      ] as const).map(([label, value]) => (
+                        <div key={label} className="bn-score-row">
+                          <span>{label}</span>
+                          <span className="bn-score-track" aria-hidden="true">
+                            <span className="bn-score-fill" style={{ display: "block", width: `${Math.max(0, Math.min(100, value))}%` }} />
+                          </span>
+                          <span>{value}</span>
+                        </div>
+                      ))}
+                      <p className="text-base">{copy.beats.scoreLead}</p>
+                      {critique.preview && <p className="text-base">{copy.demo.score}</p>}
+                    </div>
+                  )}
                   {notes.some((note) => note.pattern) && loadSettings().keepCenterHabit && (
                     <p className="mb-3 text-base leading-relaxed">{copy.beats.habit}</p>
                   )}
@@ -562,93 +617,51 @@ export function SittingView({
                       </li>
                     ))}
                   </ol>
-                  {saved && <p className="mt-3 text-base">{copy.guide.saved}</p>}
+                  {comparedTo && critique && (
+                    <p className="mt-3 text-base leading-relaxed">{reshootCompare(comparedTo.overallScore, critique.overallScore, comparedTo.topFix)}</p>
+                  )}
                 </div>
                 {moreBelow && <div className="bn-scroll-fade" aria-hidden="true" />}
               </div>
               <div className="bn-shoot-bar">
-                <div className="flex flex-wrap gap-x-4">
-                  {lessonFrom(critique) && (
-                    <button type="button" className="bn-quiet" onClick={() => setLessonOpen((open) => !open)}>
-                      {lessonOpen ? copy.score.lessonHide : copy.score.lesson}
-                    </button>
+                <div className="mb-2 flex flex-col items-start gap-2">
+                  <button type="button" className="bn-quiet" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>{copy.guide.shareMenu}</button>
+                  {shareOpen && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="bn-btn bn-btn-tonal"
+                        onClick={() => {
+                          const text = notesShareText(aim ?? null, notes, voice?.steps?.length ? voice.steps : critique?.reshootSteps ?? []);
+                          void shareText(text).then((result) => {
+                            if (result === "cancel") return;
+                            setShareNote(result === "shared" ? copy.guide.shared : copy.guide.savedFile);
+                          });
+                        }}
+                      >
+                        {copy.guide.share}
+                      </button>
+                      <button
+                        type="button"
+                        className="bn-btn bn-btn-tonal"
+                        onClick={() => {
+                          void shareCard(photo, aim ?? null, notes)
+                            .then((result) => {
+                              if (result === "cancel") return;
+                              setShareNote(result === "shared" ? copy.guide.shared : copy.guide.savedFile);
+                            })
+                            .catch(() => setShareNote(copy.guide.savedFile));
+                        }}
+                      >
+                        {copy.guide.shareCard}
+                      </button>
+                    </div>
                   )}
-                  <button type="button" className="bn-quiet" onClick={() => setScoreOpen((open) => !open)}>
-                    {scoreOpen ? copy.score.hide : copy.score.see}
-                  </button>
-                  <button
-                    type="button"
-                    className="bn-quiet"
-                    onClick={() => {
-                      const text = notesShareText(aim ?? null, notes, voice?.steps?.length ? voice.steps : critique?.reshootSteps ?? []);
-                      void shareText(text).then((result) => {
-                        if (result === "cancel") return;
-                        setShareNote(result === "shared" ? copy.guide.shared : copy.guide.savedFile);
-                      });
-                    }}
-                  >
-                    {copy.guide.share}
-                  </button>
-                  <button
-                    type="button"
-                    className="bn-quiet"
-                    onClick={() => {
-                      void shareCard(photo, aim ?? null, notes)
-                        .then((result) => {
-                          if (result === "cancel") return;
-                          setShareNote(result === "shared" ? copy.guide.shared : copy.guide.savedFile);
-                        })
-                        .catch(() => setShareNote(copy.guide.savedFile));
-                    }}
-                  >
-                    {copy.guide.shareCard}
-                  </button>
+                  {shareNote && <p className="text-base">{shareNote}</p>}
+                  {saved && <p className="text-base">{copy.guide.saved}</p>}
                 </div>
-                {lessonOpen && lessonFrom(critique) && (
-                  <div className="mb-2">
-                    <p className="text-base leading-relaxed">{lessonFrom(critique)?.lesson}</p>
-                    <p className="mt-2 text-base leading-relaxed">{copy.score.drill}: {lessonFrom(critique)?.drill}</p>
-                  </div>
-                )}
-                {scoreOpen && critique && (
-                  <div className="bn-score">
-                    <p className="text-base">{copy.score.overall} {critique.overallScore}</p>
-                    {([
-                      [copy.score.framing, critique.scores.framing],
-                      [copy.score.composition, critique.scores.composition],
-                      [copy.score.light, critique.scores.lighting],
-                      [copy.score.exposure, critique.scores.exposure],
-                    ] as const).map(([label, value]) => (
-                      <div key={label} className="bn-score-row">
-                        <span>{label}</span>
-                        <span className="bn-score-track" aria-hidden="true">
-                          <span className="bn-score-fill" style={{ display: "block", width: `${Math.max(0, Math.min(100, value))}%` }} />
-                        </span>
-                        <span>{value}</span>
-                      </div>
-                    ))}
-                    <p className="text-base">{copy.beats.scoreLead}</p>
-                    {critique.preview && <p className="text-base">{copy.demo.score}</p>}
-                  </div>
-                )}
-                {comparedTo && critique && (
-                  <p className="mb-2 text-base leading-relaxed">{reshootCompare(comparedTo.overallScore, critique.overallScore, comparedTo.topFix)}</p>
-                )}
-                {onReshoot && (
-                  <button type="button" className="bn-quiet" onClick={onReshoot}>{copy.score.again}</button>
-                )}
-                {shareNote && <p className="text-base">{shareNote}</p>}
-                <button
-                  type="button"
-                  className="bn-btn bn-btn-primary"
-                  onClick={() => {
-                    const nextSteps = voice?.steps?.length ? voice.steps : critique?.reshootSteps ?? [];
-                    const lines = nextSteps.map((item, index) => `${index + 1}. ${item.title}. ${item.detail}`);
-                    localStorage.setItem("blikra.saved_notes", JSON.stringify({ at: new Date().toISOString(), lines }));
-                    setSaved(true);
-                  }}
-                >
-                  {copy.guide.save}
+                <button type="button" className="bn-btn bn-btn-primary" onClick={() => onReshoot?.()}>
+                  {copy.score.again}
                 </button>
               </div>
             </>
@@ -657,8 +670,7 @@ export function SittingView({
             <>
               <h2 id="note-title" className="sr-only">{copy.guide.listTitle}</h2>
               {sampleId && <p className="mb-2 text-base leading-snug">{copy.sample.note}</p>}
-              {aim && <p className="mb-2 text-base leading-snug">{goingFor(aim)}</p>}
-              {critique?.detectedGenre && <p className="mb-2 text-base leading-snug">{genreLine(critique.detectedGenre)}</p>}
+              {!sampleId && aim ? <p className="mb-2 text-base leading-snug">{goingFor(aim)}</p> : null}
               <ul className="bn-note-cards">
                 {notes.map((note, index) => (
                   <li key={note.id}>

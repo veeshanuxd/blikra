@@ -15,6 +15,7 @@ test("a lesson is the photo's own weak note, not a stock drill", () => {
 });
 
 test("the genre line uses the engine's words", () => {
-  assert.equal(genreLine("Still life"), "I read this as still life.");
+  assert.equal(genreLine("Still life"), "This is a still life.");
+  assert.equal(genreLine("Other"), null);
   assert.equal(reshootCompare(44, 60, "Step closer."), "Last time the score was 44. This time it is 60. Last time I said: Step closer.");
 });

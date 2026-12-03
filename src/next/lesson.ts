@@ -1,7 +1,21 @@
 import type { Critique } from "../critique/types";
 
-export function genreLine(genre: string): string {
-  return `I read this as ${genre.toLowerCase()}.`;
+export function genreLine(genre: string): string | null {
+  if (!genre || genre.toLowerCase() === "other") return null;
+  const words: Record<string, string> = {
+    Pet: "a pet photo",
+    Portrait: "a portrait",
+    Street: "a street photo",
+    Landscape: "a landscape",
+    "Still life": "a still life",
+    Architecture: "a building",
+    People: "people",
+    Nature: "a nature photo",
+    Wildlife: "wildlife",
+    Food: "a food photo",
+  };
+  const phrase = words[genre];
+  return phrase ? `This is ${phrase}.` : null;
 }
 
 export function reshootCompare(previous: number, now: number, fix: string): string {

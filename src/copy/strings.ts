@@ -15,10 +15,13 @@ export const copy = {
   },
   landing: {
     title: "Show a photo you took.",
+    promise: "Show me a photo. I'll tell you what works and one thing to try.",
+    moreWays: "More ways",
+    fewerWays: "Fewer ways",
     choose: "Choose photo",
     take: "Take photo",
     yourPhoto: "Your photo",
-    sample: "Try sample",
+    sample: "Try a sample",
     few: "Choose a few",
     finder: "Viewfinder",
     photos: "Past photos",
@@ -293,7 +296,9 @@ export const copy = {
     worksTag: "Works",
     fixTag: "Fix",
     share: "Share notes",
+    shareMenu: "Share…",
     shareCard: "Share a card",
+    nextFrame: "For the next frame",
     shared: "Shared.",
     savedFile: "Saved on this phone.",
     want: "Did you want it this way?",
@@ -307,8 +312,31 @@ export const copy = {
 } as const;
 
 export function goingFor(aim: string): string {
-  const phrase = aim.trim().replace(/^A\s+/i, "a ").replace(/^Just\s+/i, "just ");
+  const phrase = aim.trim().replace(/^A\s+/, "a ").replace(/^Just\s+/, "just ");
   return `You were going for ${phrase}.`;
+}
+
+const GENRE_WORDS: Record<string, string> = {
+  Pet: "a pet photo",
+  Portrait: "a portrait",
+  Street: "a street photo",
+  Landscape: "a landscape",
+  "Still life": "a still life",
+  Architecture: "a building",
+  People: "people",
+  Nature: "a nature photo",
+  Wildlife: "wildlife",
+  Food: "a food photo",
+};
+
+export function photoSummary(options: { sample: boolean; preview: boolean; genre?: string | null; count: number }): string {
+  const parts: string[] = [];
+  if (options.preview) parts.push("Preview");
+  else if (options.sample) parts.push("Sample");
+  const kind = options.genre ? GENRE_WORDS[options.genre] : undefined;
+  if (kind) parts.push(kind);
+  parts.push(`${options.count} ${options.count === 1 ? "note" : "notes"}`);
+  return parts.join(" · ");
 }
 
 export function notesPrompt(count: number): string {

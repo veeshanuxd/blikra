@@ -49,6 +49,19 @@ test("a tall photo keeps the open note in the visible band", () => {
   assert.ok(top <= bandTop + 1 && bottom >= bandBottom - 1, "the visible band should stay filled");
 });
 
+test("the intro puts a short photo under the header", () => {
+  const photo = contain(1600, 1066);
+  const shift = photoShift({
+    photoTop: photo.top,
+    photoHeight: photo.height,
+    bandTop: 72,
+    bandBottom: 620,
+    anchorY: null,
+    align: "top",
+  });
+  assert.ok(Math.abs(photo.top + shift - 72) < 1, "the photo should start under the header");
+});
+
 test("with no sheet, the photo stays where it is", () => {
   assert.equal(photoShift({ photoTop: 200, photoHeight: 260, bandTop: 0, bandBottom: 0, anchorY: null }), 0);
 });

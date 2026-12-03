@@ -6,13 +6,15 @@ import { notesShareText } from "./share";
 import { SAMPLE_AIM, buildNotes } from "./sitting";
 
 test("chips and a short note become one aim", () => {
-  assert.equal(composeIntent(["A mood"], "quiet light"), "A mood. quiet light");
+  assert.equal(composeIntent(["A mood"], "quiet light"), "A mood. Quiet light");
+  assert.equal(composeIntent(["A moment"], "the puppet"), "A moment. The puppet");
   assert.equal(composeIntent([], "  "), null);
 });
 
 test("the aim line stays plain", () => {
   assert.equal(goingFor("A mood"), "You were going for a mood.");
   assert.equal(goingFor("Just testing"), "You were going for just testing.");
+  assert.equal(goingFor("A moment. The puppet"), "You were going for a moment. The puppet.");
 });
 
 test("each sample stores an aim, and a conflicting fix says so", () => {

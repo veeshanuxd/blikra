@@ -122,6 +122,7 @@ export function NextApp() {
     readSessionMode(),
   ));
   const [forceEmpty, setForceEmpty] = useState(false);
+  const [moreWays, setMoreWays] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [comparedTo, setComparedTo] = useState<{ overallScore: number; topFix: string } | null>(null);
   const [strip, setStrip] = useState<{ url: string; file: File }[] | null>(null);
@@ -425,8 +426,8 @@ export function NextApp() {
     setPicked(0);
   }
 
-  function takeStrip(files: FileList | null) {
-    const list = [...(files ?? [])].filter((file) => file.type.startsWith("image/"));
+  function takeStrip(files: File[]) {
+    const list = files.filter((file) => file.type.startsWith("image/"));
     if (list.length === 0) return;
     if (list.length === 1) {
       void beginFile(list[0]);
@@ -571,12 +572,6 @@ export function NextApp() {
 
   function rememberLevel(level: ExperienceLevel) {
     const next = { ...setExperienceLevel(level), introSeen: true };
-    saveProfile(next);
-    setProfileNotes(next);
-  }
-
-  function skipLevel() {
-    const next = { ...loadProfile(), introSeen: true };
     saveProfile(next);
     setProfileNotes(next);
   }
@@ -770,45 +765,35 @@ export function NextApp() {
       {phase === "invite" && (
         <div className="bn-invite relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
           <FrameMark className="bn-mark bn-mark-home" />
-          {!profileNotes.introSeen && (
-            <fieldset className="mb-6 flex flex-col gap-2">
-              <legend className="mb-1 text-base">{copy.landing.levelAsk}</legend>
-              {([
-                ["beginner", copy.settings.simple],
-                ["intermediate", copy.settings.detail],
-                ["advanced", copy.settings.full],
-              ] as const).map(([level, label]) => (
-                <label key={level} className="bn-choice">
-                  <input type="radio" name="home-level" value={level} onChange={() => rememberLevel(level)} />
-                  <span>{label}</span>
-                </label>
-              ))}
-              <button type="button" className="bn-text self-start" onClick={skipLevel}>{copy.landing.skipLevel}</button>
-            </fieldset>
-          )}
-          <h1 className="bn-serif max-w-[16rem] text-[2.35rem] leading-[1.15]">{copy.landing.title}</h1>
+          <h1 className="bn-serif max-w-[18rem] text-[2.35rem] leading-[1.15]">{copy.landing.title}</h1>
+          <p className="mt-3 max-w-[22rem] text-base leading-relaxed">{copy.landing.promise}</p>
           {notice && <p className="mt-4 max-w-[20rem] text-base leading-relaxed">{notice}</p>}
           <div className="mt-8 flex flex-col gap-2">
-            <button type="button" className="bn-btn bn-btn-primary" onClick={() => fileRef.current?.click()}>{copy.landing.choose}</button>
-            <button type="button" className="bn-quiet self-start" onClick={() => manyRef.current?.click()}>{copy.landing.few}</button>
-            <button
-              type="button"
-              className="bn-quiet self-start"
-              onClick={() => {
-                const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<PermissionState> }).requestPermission;
-                if (typeof ask === "function") {
-                  void ask().then((result) => setFinder(result === "granted")).catch(() => setFinder(false));
-                  return;
-                }
-                setFinder(typeof DeviceOrientationEvent !== "undefined");
-              }}
-            >
-              {copy.landing.finder}
+            {moreWays && (
+              <div className="mb-2 flex flex-col gap-2">
+                <button type="button" className="bn-btn bn-btn-tonal" onClick={() => manyRef.current?.click()}>{copy.landing.few}</button>
+                <button
+                  type="button"
+                  className="bn-btn bn-btn-tonal"
+                  onClick={() => {
+                    const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<PermissionState> }).requestPermission;
+                    if (typeof ask === "function") {
+                      void ask().then((result) => setFinder(result === "granted")).catch(() => setFinder(false));
+                      return;
+                    }
+                    setFinder(typeof DeviceOrientationEvent !== "undefined");
+                  }}
+                >
+                  {copy.landing.finder}
+                </button>
+                <button type="button" className="bn-btn bn-btn-tonal" onClick={() => cameraRef.current?.click()}>{copy.landing.take}</button>
+              </div>
+            )}
+            <button type="button" className="bn-quiet self-start" aria-expanded={moreWays} onClick={() => setMoreWays((open) => !open)}>
+              {moreWays ? copy.landing.fewerWays : copy.landing.moreWays}
             </button>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="bn-btn bn-btn-tonal" onClick={() => cameraRef.current?.click()}>{copy.landing.take}</button>
-              <button type="button" className="bn-btn bn-btn-tonal" id="try-sample" onClick={() => openSheet("samples")}>{copy.landing.sample}</button>
-            </div>
+            <button type="button" className="bn-btn bn-btn-tonal" id="try-sample" onClick={() => openSheet("samples")}>{copy.landing.sample}</button>
+            <button type="button" className="bn-btn bn-btn-primary" onClick={() => fileRef.current?.click()}>{copy.landing.choose}</button>
           </div>
         </div>
       )}
@@ -845,7 +830,7 @@ export function NextApp() {
       )}
 
       <input ref={manyRef} type="file" accept="image/*" multiple className="sr-only" aria-label={copy.landing.few} onChange={(event) => {
-        const files = event.target.files;
+        const files = [...(event.target.files ?? [])];
         event.target.value = "";
         takeStrip(files);
       }} />
@@ -951,14 +936,15 @@ export function NextApp() {
               </>
             )}
 
-            {sheet === "history" && forceEmpty && (
+            {sheet === "history" && (forceEmpty || history.length === 0) && (
               <div className="bn-empty">
                 <FrameMark className="bn-mark" />
                 <p className="text-base leading-relaxed">{copy.history.empty}</p>
+                <button type="button" className="bn-btn bn-btn-primary mt-4" onClick={() => { requestBack(); fileRef.current?.click(); }}>{copy.landing.choose}</button>
               </div>
             )}
 
-            {sheet === "history" && !forceEmpty && (
+            {sheet === "history" && !forceEmpty && history.length > 0 && (
               <>
                 {whatINotice(history).map((block) => (
                   <div key={block.source} className="mb-4 flex flex-col gap-2">
@@ -969,12 +955,6 @@ export function NextApp() {
                     ))}
                   </div>
                 ))}
-                {history.length === 0 && (
-                  <div className="bn-empty">
-                    <FrameMark className="bn-mark" />
-                    <p className="text-base leading-relaxed">{copy.history.empty}</p>
-                  </div>
-                )}
                 {history.some((item) => item.preview) && (
                   <>
                     <p className="mb-2 text-base">{copy.demo.preview}</p>
