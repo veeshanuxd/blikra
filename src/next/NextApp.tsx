@@ -10,7 +10,7 @@ import { loadProfile, saveProfile, setExperienceLevel } from "../storage/profile
 import { loadSettings, resolvedA11y, saveSettings, type AppSettings } from "../storage/settings";
 import { localDateString } from "../storage/streak";
 import { previewCritique } from "../data/preview";
-import { sourceFor } from "../data/source";
+import { exampleDays, sourceFor } from "../data/source";
 import { readSessionMode, resolveDataMode, writeSessionMode, type DataMode } from "../data/mode";
 import { whatINotice } from "../app/progress";
 import { compareWithEarlier } from "./camera";
@@ -28,6 +28,8 @@ import {
   type Beat,
 } from "./script";
 import { FrameMark } from "./FrameMark";
+import { latestCard } from "./home";
+import { LESSONS, LESSON_TOPICS, lessonLink, type Lesson } from "./library";
 import { SAMPLE_AIM } from "./sitting";
 import { SittingView } from "./SittingView";
 import { Viewfinder } from "./Viewfinder";
@@ -51,7 +53,7 @@ interface ReadyPhoto {
   gps: GpsFacts | null;
   capturedAt: string | null;
 }
-type SheetName = "samples" | "history" | "profile" | "settings" | "place" | null;
+type SheetName = "samples" | "history" | "profile" | "settings" | "place" | "lessons" | null;
 
 function buzz() {
   navigator.vibrate?.(12);
@@ -123,6 +125,7 @@ export function NextApp() {
   ));
   const [forceEmpty, setForceEmpty] = useState(false);
   const [moreWays, setMoreWays] = useState(false);
+  const [lessonId, setLessonId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [comparedTo, setComparedTo] = useState<{ overallScore: number; topFix: string } | null>(null);
   const [strip, setStrip] = useState<{ url: string; file: File }[] | null>(null);
@@ -362,11 +365,11 @@ export function NextApp() {
   async function seedSamples() {
     const existing = await loadHistory().catch(() => [] as StoredCritique[]);
     const saved = new Map(existing.filter((item) => item.sample).map((item) => [item.id, item]));
-    const days = ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
+    const days = exampleDays();
     for (const [index, item] of SAMPLES.entries()) {
       const id = `sample-${item.id}`;
       const prior = saved.get(id);
-      if (prior?.intent) continue;
+      if (prior?.intent && prior.localDate === days[index]) continue;
       await saveCritique({
         id,
         createdAt: prior?.createdAt ?? `${days[index]}T12:00:00.000Z`,
@@ -652,9 +655,8 @@ export function NextApp() {
     requestBack();
   }
 
-  function openStored(item: StoredCritique) {
+  function presentStored(item: StoredCritique) {
     const match = SAMPLES.find((samplePhoto) => item.id === `sample-${samplePhoto.id}`);
-    requestBack();
     if (match) {
       showSample(match);
       return;
@@ -672,6 +674,29 @@ export function NextApp() {
     setStep(0);
     setPhase("talk");
   }
+
+  function openStored(item: StoredCritique) {
+    requestBack();
+    presentStored(item);
+  }
+
+  function openLatest(item: StoredCritique) {
+    if (phase === "invite") pushLayer();
+    presentStored(item);
+  }
+
+  function tryLesson(lesson: Lesson) {
+    setNotice(lesson.tryNext);
+    setLessonId(null);
+    if (sheet) requestBack();
+    setPhase("invite");
+    setPhoto(null);
+    setCritique(null);
+    setDemo(false);
+    setSampleId(null);
+  }
+
+  const homeCard = phase === "invite" && history.length > 0 ? latestCard(history) : null;
 
   const primaryLabel = !critique
     ? copy.failed.sample
@@ -739,6 +764,7 @@ export function NextApp() {
               {menuOpen && (
                 <div className="bn-menu" role="menu" aria-label={copy.more.label}>
                   <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setForceEmpty(false); setMenuOpen(false); openSheet("history"); }}>{copy.landing.photos}</button>
+                  <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" onClick={() => { setMenuOpen(false); setLessonId(null); openSheet("lessons"); }}>{copy.lessons.menu}</button>
                   <button type="button" role="menuitem" className="bn-btn bn-btn-tonal w-full" aria-pressed={dataMode === "mock"} onClick={() => {
                     const next = dataMode === "mock" ? "live" : "mock";
                     writeSessionMode(next);
@@ -763,12 +789,28 @@ export function NextApp() {
       <div className="sr-only" aria-live="polite" aria-atomic="true">{liveText}</div>
 
       {phase === "invite" && (
-        <div className="bn-invite relative z-10 flex min-h-[100dvh] flex-col justify-end px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+        <div className="bn-invite relative z-10 flex h-[100dvh] max-h-[100dvh] flex-col justify-end overflow-hidden px-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
           <FrameMark className="bn-mark bn-mark-home" />
+          <div className="bn-home-scroll">
           <h1 className="bn-serif max-w-[18rem] text-[2.35rem] leading-[1.15]">{copy.landing.title}</h1>
           <p className="mt-3 max-w-[22rem] text-base leading-relaxed">{copy.landing.promise}</p>
           {notice && <p className="mt-4 max-w-[20rem] text-base leading-relaxed">{notice}</p>}
-          <div className="mt-8 flex flex-col gap-2">
+          {homeCard && (
+            <button type="button" className="bn-latest mt-5" onClick={() => openLatest(homeCard.item)}>
+              <span className="bn-latest-row">
+                {homeCard.item.imageDataUrl && <img src={homeCard.item.imageDataUrl} alt="" />}
+                <span className="bn-latest-copy">
+                  {homeCard.example && <span className="bn-kicker">{copy.landing.example}</span>}
+                  <span className="bn-latest-line">{homeCard.line}</span>
+                  {homeCard.streak && <span className="bn-latest-streak">{homeCard.streak}</span>}
+                </span>
+              </span>
+              {homeCard.caption && <span className="bn-latest-exif">{homeCard.caption}</span>}
+              <span className="sr-only">{copy.landing.latest}</span>
+            </button>
+          )}
+          </div>
+          <div className="mt-5 flex flex-col gap-2">
             {moreWays && (
               <div className="mb-2 flex flex-col gap-2">
                 <button type="button" className="bn-btn bn-btn-tonal" onClick={() => manyRef.current?.click()}>{copy.landing.few}</button>
@@ -820,6 +862,7 @@ export function NextApp() {
           aim={aim}
           compareLine={compareWithEarlier(sample?.exif ?? userExif ?? { aperture: null, shutter: null, iso: null, focalLength: null, camera: null, lens: null }, history, openId ?? (sample ? `sample-${sample.id}` : null))}
           comparedTo={comparedTo}
+          onOpenLessons={() => { setLessonId(null); openSheet("lessons"); }}
           onReshoot={critique ? () => {
             reshootFrom.current = { overallScore: critique.overallScore, topFix: critique.topFix };
             fileRef.current?.click();
@@ -907,7 +950,7 @@ export function NextApp() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="sheet-title"
-            className="bn-sheet relative z-10 w-full"
+            className={`bn-sheet relative z-10 w-full${sheet === "lessons" ? " is-pin" : ""}`}
           >
             <div className="bn-handle" aria-hidden="true" />
             <FrameMark className="bn-mark bn-mark-corner" />
@@ -918,6 +961,7 @@ export function NextApp() {
                 {sheet === "profile" && copy.profile.title}
                 {sheet === "settings" && copy.settings.title}
                 {sheet === "place" && copy.placeAsk.title}
+                {sheet === "lessons" && copy.lessons.title}
               </h2>
               <button type="button" className="bn-btn bn-btn-tonal" data-close="true" onClick={requestBack}>{copy.close}</button>
             </div>
@@ -1174,6 +1218,60 @@ export function NextApp() {
                 <button type="button" className="bn-btn bn-btn-tonal" onClick={() => setConfirmDelete(false)}>{copy.cancel}</button>
               </div>
             )}
+
+            {sheet === "lessons" && (() => {
+              const openLesson = LESSONS.find((lesson) => lesson.id === lessonId) ?? null;
+              return (
+                <>
+                  <div className="bn-sheet-scroll">
+                    {openLesson ? (
+                      <div className="flex flex-col gap-3">
+                        <button type="button" className="bn-quiet self-start" onClick={() => setLessonId(null)}>{copy.lessons.all}</button>
+                        <p className="bn-kicker">{openLesson.topic}</p>
+                        <h3 className="bn-serif text-[1.6rem] leading-tight">{openLesson.title}</h3>
+                        <p className="text-base leading-relaxed">{openLesson.why}</p>
+                        {openLesson.body.map((paragraph) => (
+                          <p key={paragraph} className="text-base leading-relaxed">{paragraph}</p>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-4">
+                        {LESSON_TOPICS.map((topic) => (
+                          <section key={topic}>
+                            <h3 className="bn-kicker mb-2">{topic}</h3>
+                            <ul className="flex flex-col gap-2">
+                              {LESSONS.filter((lesson) => lesson.topic === topic).map((lesson) => {
+                                const link = lessonLink(lesson, history);
+                                return (
+                                  <li key={lesson.id}>
+                                    <button type="button" className="bn-lesson-card" onClick={() => setLessonId(lesson.id)}>
+                                      <span className="bn-lesson-title">{lesson.title}</span>
+                                      <span className="bn-lesson-why">{lesson.why}</span>
+                                      {link === "yours" && <span className="bn-kicker">{copy.lessons.fromYours}</span>}
+                                      {link === "examples" && <span className="bn-kicker">{copy.lessons.fromExamples}</span>}
+                                      {lesson.tryNext && <span className="bn-lesson-try">{copy.lessons.tryNext}</span>}
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </section>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="bn-sheet-bar">
+                    <button
+                      type="button"
+                      className="bn-btn bn-btn-primary"
+                      onClick={() => (openLesson?.tryNext ? tryLesson(openLesson) : requestBack())}
+                    >
+                      {openLesson?.tryNext ? copy.lessons.tryNext : copy.lessons.done}
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
 
             {sheet === "place" && (
               <div className="flex flex-col gap-3">

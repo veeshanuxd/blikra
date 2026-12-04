@@ -7,6 +7,7 @@ import { loadSettings } from "../storage/settings";
 import { cameraAriaLabel, cameraCaption, cameraExplain } from "./camera";
 import { leaderLine, placeDots } from "./dots";
 import { photoShift } from "./frame";
+import { horizonLine } from "./guides";
 import { FrameMark } from "./FrameMark";
 import { SeeingLayer } from "./SeeingLayer";
 import { lessonFrom, reshootCompare } from "./lesson";
@@ -52,6 +53,7 @@ export function SittingView({
   compareLine,
   comparedTo,
   onReshoot,
+  onOpenLessons,
 }: {
   photo: string;
   alt: string;
@@ -74,8 +76,10 @@ export function SittingView({
   compareLine?: string | null;
   comparedTo?: { overallScore: number; topFix: string } | null;
   onReshoot?: () => void;
+  onOpenLessons?: () => void;
 }) {
   const notes = useMemo(() => (critique && !looking ? buildNotes(sampleId, critique) : []), [critique, looking, sampleId]);
+  useEffect(() => { setGuide("off"); }, [photo]);
   const [panel, setPanel] = useState<Panel>(null);
   const [seen, setSeen] = useState<Set<number>>(new Set());
   const [kept, setKept] = useState<Set<string>>(new Set());
@@ -86,6 +90,7 @@ export function SittingView({
   const [scoreOpen, setScoreOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [guide, setGuide] = useState<"off" | "thirds" | "horizon">("off");
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [chips, setChips] = useState<string[]>([]);
   const [intentNote, setIntentNote] = useState("");
@@ -369,6 +374,20 @@ export function SittingView({
             onClick={onPhotoClick}
           >
             <img src={photo} alt={alt} className={looking ? "bn-looking h-full w-full object-fill" : "h-full w-full object-fill"} />
+            {guide !== "off" && (
+              <svg className="bn-guide-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                {guide === "thirds" ? (
+                  <g>
+                    <line x1="33.333" y1="0" x2="33.333" y2="100" vectorEffect="non-scaling-stroke" />
+                    <line x1="66.667" y1="0" x2="66.667" y2="100" vectorEffect="non-scaling-stroke" />
+                    <line x1="0" y1="33.333" x2="100" y2="33.333" vectorEffect="non-scaling-stroke" />
+                    <line x1="0" y1="66.667" x2="100" y2="66.667" vectorEffect="non-scaling-stroke" />
+                  </g>
+                ) : (
+                  <line x1="0" y1={horizonLine(critique?.horizonTiltDeg, critique?.seeing?.horizonY).y1} x2="100" y2={horizonLine(critique?.horizonTiltDeg, critique?.seeing?.horizonY).y2} vectorEffect="non-scaling-stroke" />
+                )}
+              </svg>
+            )}
             {critique && active?.instrument && panel?.mode === "note" && (
               <SeeingLayer critique={critique} instrument={active.instrument} crop={crop} comparing={false} reveal={1} />
             )}
@@ -481,6 +500,18 @@ export function SittingView({
 
       {!panel && !intentAsk && (
         <div className="bn-photo-bar">
+          {!looking && !failed && critique && (
+            <div className="bn-guides mb-2" role="group" aria-label={copy.guides.label}>
+              {(["off", "thirds", "horizon"] as const).map((mode) => (
+                <button key={mode} type="button" aria-pressed={guide === mode} onClick={() => setGuide(mode)}>
+                  {copy.guides[mode]}
+                </button>
+              ))}
+              {guide === "horizon" && horizonLine(critique.horizonTiltDeg, critique.seeing?.horizonY).label && (
+                <span className="bn-guide-label">{horizonLine(critique.horizonTiltDeg, critique.seeing?.horizonY).label}</span>
+              )}
+            </div>
+          )}
           <p className="text-base leading-snug">
             {failed
               ? (notice || copy.failed.title)
@@ -583,6 +614,9 @@ export function SittingView({
                     <div className="mb-3">
                       <p className="text-base leading-relaxed">{lessonFrom(critique)?.lesson}</p>
                       <p className="mt-2 text-base leading-relaxed">{copy.score.drill}: {lessonFrom(critique)?.drill}</p>
+                      {onOpenLessons && (
+                        <button type="button" className="bn-quiet mt-2" onClick={onOpenLessons}>{copy.lessons.menu}</button>
+                      )}
                     </div>
                   )}
                   {scoreOpen && critique && (

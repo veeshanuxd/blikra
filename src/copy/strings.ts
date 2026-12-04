@@ -16,6 +16,8 @@ export const copy = {
   landing: {
     title: "Show a photo you took.",
     promise: "Show me a photo. I'll tell you what works and one thing to try.",
+    latest: "Latest photo",
+    example: "Example",
     moreWays: "More ways",
     fewerWays: "Fewer ways",
     choose: "Choose photo",
@@ -263,6 +265,21 @@ export const copy = {
     body: "I can use it only to talk about the light. I will not name the place.",
     use: "Use the place",
     skip: "Not now",
+  },
+  guides: {
+    label: "Lines on the photo",
+    off: "Off",
+    thirds: "Thirds",
+    horizon: "Horizon",
+  },
+  lessons: {
+    menu: "Lessons",
+    title: "Lessons",
+    tryNext: "Try it next shoot",
+    done: "Done",
+    all: "All lessons",
+    fromYours: "From your photos",
+    fromExamples: "From the examples",
   },
   guide: {
     works: "What works",

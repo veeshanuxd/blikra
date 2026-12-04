@@ -3,6 +3,7 @@ import type { Critique, CritiqueRequest } from "../critique/types";
 import { SAMPLE_AIM } from "../next/sitting";
 import { SAMPLES } from "../next/samples";
 import { loadHistory, saveCritique, type StoredCritique } from "../storage/history";
+import { localDateString, shiftDate } from "../storage/streak";
 import { resolveDataMode, type DataMode } from "./mode";
 import { analyzeImage, previewCritique } from "./preview";
 
@@ -13,13 +14,17 @@ export interface CritiqueSource {
   saveCritique(record: StoredCritique): Promise<void>;
 }
 
-const DAYS = ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
+/** Eight example days ending yesterday, so the home streak is a real run. */
+export function exampleDays(today = localDateString(), count = SAMPLES.length): string[] {
+  return Array.from({ length: count }, (_, index) => shiftDate(today, index - count));
+}
 
-export function exampleHistory(): StoredCritique[] {
+export function exampleHistory(today = localDateString()): StoredCritique[] {
+  const days = exampleDays(today);
   return SAMPLES.map((item, index) => ({
     id: `sample-${item.id}`,
-    createdAt: `${DAYS[index]}T12:00:00.000Z`,
-    localDate: DAYS[index],
+    createdAt: `${days[index]}T12:00:00.000Z`,
+    localDate: days[index],
     imageDataUrl: item.image,
     exif: item.exif,
     capturedAt: item.capturedAt,

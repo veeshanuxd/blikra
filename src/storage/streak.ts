@@ -51,3 +51,17 @@ export function computeStreak(dates: string[], today = localDateString()): Strea
   }
   return { current, longest: Math.max(longest, current) };
 }
+
+/** A quiet line for the home card. Null when there is nothing recent to say. */
+export function streakWords(dates: string[], today = localDateString()): string | null {
+  const unique = [...new Set(dates.filter(Boolean))];
+  if (unique.length === 0) return null;
+  const { current } = computeStreak(unique, today);
+  if (current >= 2) return `${current} days in a row`;
+  if (current === 1) return unique.includes(today) ? "You looked at a photo today" : "You looked at a photo yesterday";
+  const start = shiftDate(today, -6);
+  const week = unique.filter((day) => day >= start && day <= today).length;
+  if (week === 1) return "You looked at photos on 1 day this week";
+  if (week > 1) return `You looked at photos on ${week} days this week`;
+  return null;
+}

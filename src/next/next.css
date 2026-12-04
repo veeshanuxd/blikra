@@ -316,6 +316,10 @@
 .blikra-next.is-contrast .bn-note-sheet::before,
 .blikra-next.is-contrast .bn-photo-bar::before,
 .blikra-next.is-contrast .bn-menu::before,
+.blikra-next.is-contrast .bn-latest::before,
+.blikra-next.is-contrast .bn-latest::after,
+.blikra-next.is-contrast .bn-lesson-card::before,
+.blikra-next.is-contrast .bn-lesson-card::after,
 .blikra-next.is-contrast .bn-mark {
   display: none;
 }
@@ -882,14 +886,205 @@
   height: 0;
 }
 
+.blikra-next .bn-home-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.blikra-next .bn-latest,
+.blikra-next .bn-lesson-card {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 8%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.blikra-next .bn-latest::before,
+.blikra-next .bn-lesson-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, var(--bn-accent, #e8c9a4) 0.5px, transparent 0.6px),
+    linear-gradient(128deg, transparent 46%, color-mix(in srgb, var(--bn-accent, #e8c9a4) 80%, transparent) 46.5%, transparent 47%);
+  background-size: 16px 16px, 128px 128px;
+  opacity: 0.08;
+}
+
+.blikra-next .bn-latest::after,
+.blikra-next .bn-lesson-card::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--bn-accent, #e8c9a4) 80%, transparent);
+  border-radius: 50%;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+.blikra-next .bn-latest {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+
+.blikra-next .bn-latest-row,
+.blikra-next .bn-latest-exif,
+.blikra-next .bn-lesson-card > span {
+  position: relative;
+  z-index: 1;
+}
+
+.blikra-next .bn-latest-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.blikra-next .bn-latest img {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.blikra-next .bn-latest-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.blikra-next .bn-latest-line,
+.blikra-next .bn-latest-streak,
+.blikra-next .bn-latest-exif,
+.blikra-next .bn-lesson-why,
+.blikra-next .bn-lesson-try {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.blikra-next .bn-latest-streak,
+.blikra-next .bn-latest-exif,
+.blikra-next .bn-lesson-try {
+  color: color-mix(in srgb, var(--bn-ink, #fffaf4) 82%, transparent);
+}
+
+.blikra-next .bn-lesson-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 48px;
+  padding: 12px 48px 12px 14px;
+}
+
+.blikra-next .bn-lesson-title {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.blikra-next .bn-guides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.blikra-next .bn-guides button {
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 1 auto;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.blikra-next .bn-guides button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 16%, transparent);
+}
+
+.blikra-next .bn-guides button {
+  background: color-mix(in srgb, var(--bn-ink, #fffaf4) 8%, transparent);
+}
+
+.blikra-next .bn-guide-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: rgba(255, 250, 244, 0.42);
+  stroke-width: 0.28;
+  filter: drop-shadow(0 0 0.6px rgba(18, 16, 14, 0.8));
+}
+
+.blikra-next .bn-guide-label {
+  padding: 0 8px;
+  color: color-mix(in srgb, var(--bn-ink, #fffaf4) 82%, transparent);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.blikra-next .bn-sheet.is-pin {
+  display: flex;
+  flex-direction: column;
+  height: min(86dvh, 760px);
+  max-height: min(86dvh, 760px);
+  overflow: hidden;
+}
+
+.blikra-next .bn-sheet-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.blikra-next .bn-sheet-bar {
+  flex-shrink: 0;
+  padding-top: 12px;
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   .blikra-next::before,
   .blikra-next .bn-sheet::before,
   .blikra-next .bn-note-sheet::before,
   .blikra-next .bn-photo-bar::before,
   .blikra-next .bn-menu::before,
+  .blikra-next .bn-latest::before,
+  .blikra-next .bn-latest::after,
+  .blikra-next .bn-lesson-card::before,
+  .blikra-next .bn-lesson-card::after,
   .blikra-next .bn-mark {
     display: none;
+  }
+
+  .blikra-next .bn-guide-lines {
+    stroke: CanvasText;
+    filter: none;
   }
 }
 
